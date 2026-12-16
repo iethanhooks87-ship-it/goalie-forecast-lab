@@ -1,0 +1,9 @@
+Django>=5.2
+pymc>=5.20
+nutpie>=0.13        # fast NUTS sampler (optional, falls back to PyMC's own)
+arviz>=0.20
+numpy>=1.26
+pandas>=2.2
+requests>=2.31
+h5py>=3.10        # optional: saves the posterior to data/model/
+h5netcdf>=1.3

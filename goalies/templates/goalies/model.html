@@ -1,0 +1,104 @@
+{% extends "goalies/base.html" %}{% load gfmt %}
+{% block title %}How the model works · Goalie Forecast Lab{% endblock %}
+{% block content %}
+<h1>How the model works</h1>
+<p class="sub">The front-office question: <b>how good will this goalie be over the next few years, and how sure can we be?</b>
+  Single-season save percentage is mostly noise, so the model's job is to separate skill from luck, team, and age.</p>
+
+<section class="card">
+  <h2>The idea in plain language</h2>
+  <ol>
+    <li><b>Start from shot quality.</b> MoneyPuck tells us how many goals an average goalie would allow on the exact shots a goalie faced (expected goals, split into low, medium and high danger). A goalie who allows fewer than that is doing something right.</li>
+    <li><b>Treat goals as random.</b> Even a great goalie has bad stretches. The model counts goals with a <i>Poisson distribution</i>, the standard way to model counts of rare events. If a goalie "should" allow 50 goals, it's normal for him to allow anywhere from about 36 to 64 by pure chance.</li>
+    <li><b>Separate the goalie from his team.</b> Every team-season gets its own "defence effect". Because teams use 2–3 goalies and goalies change teams, the model can tell which part belongs to the team and which to the goalie.</li>
+    <li><b>Pool information ("hierarchical").</b> Each goalie's baseline is pulled toward the league average. A goalie with 300 shots gets pulled a lot; one with 15,000 barely moves. The model learns <i>how much</i> to pull from the data itself. Height and draft slot slightly shift where a young goalie starts.</li>
+    <li><b>Let talent drift and age.</b> One shared age curve for every goalie, plus a slow year-to-year wobble: this year's wobble = ρ × last year's + a bit of new noise. ρ (rho) near 1 means changes stick around.</li>
+    <li><b>Forecast with uncertainty.</b> The model is fit with MCMC, which produces thousands of plausible versions of every goalie's talent. Every forecast and range on this site comes from rolling those forward: aging them, adding future drift, and (in the simulator) adding team and goal luck.</li>
+  </ol>
+  <h3>The equation, translated</h3>
+  <p><code>goals<sub>goalie, season, danger</sub> ~ Poisson( xG × e<sup>league</sup> × e<sup>−team</sup> × e<sup>−talent</sup> × e<sup>−tilt</sup> )</code></p>
+  <ul class="small">
+    <li><b>~ Poisson(…)</b>: "goals are random counts that average out to …".</li>
+    <li><b>xG</b>: expected goals from MoneyPuck for that danger level.</li>
+    <li><b>e<sup>x</sup></b>: turns a number into a percentage change. e<sup>−0.10</sup> ≈ 0.90, so talent of 0.10 means about 10% fewer goals than expected.</li>
+    <li><b>league</b>: how hot scoring ran that season compared with MoneyPuck's xG (one per season and danger level).</li>
+    <li><b>talent</b> = baseline(goalie) + age curve(age) + drift(goalie, season).</li>
+    <li><b>tilt</b>: whether a goalie is relatively better on high- or low-danger shots (strongly shrunk to zero).</li>
+  </ul>
+  <p class="small mut">Everything is converted to <b>save-% points vs a league-average goalie</b> for display: +1.0 means one extra save per 100 shots, about 15 goals over a 1,500-shot starter's season, about 2.5 wins.</p>
+</section>
+
+<div class="grid2 even">
+<section class="card">
+  <h2>What the model learned</h2>
+  <div class="scroll"><table class="t">
+    <thead><tr><th class="l">Piece</th><th>Estimate</th><th>Range</th><th class="l">What it means</th></tr></thead>
+    {% with x=p.sigma_base %}<tr><td class="l">Spread of goalie baselines</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">How different goalies' long-run talent really is (log scale)</td></tr>{% endwith %}
+    {% with x=p.rho %}<tr><td class="l">ρ, talent persistence</td><td>{{ x.mean|floatformat:2 }}</td><td class="mut">{{ x.lo|floatformat:2 }}–{{ x.hi|floatformat:2 }}</td><td class="l small">Share of last year's drift that carries into this year</td></tr>{% endwith %}
+    {% with x=p.sigma_drift %}<tr><td class="l">Year-to-year drift</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">How much true talent moves in one year</td></tr>{% endwith %}
+    {% with x=p.sigma_team %}<tr><td class="l">Spread of team effects</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">How much defences differ beyond xG</td></tr>{% endwith %}
+    {% with x=p.sigma_tilt %}<tr><td class="l">Danger tilt spread</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">Do goalies have real low- vs high-danger specialties?</td></tr>{% endwith %}
+    {% with x=p.b_height %}<tr><td class="l">Height effect</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">Per 1 standard deviation (~2 in.) taller</td></tr>{% endwith %}
+    {% with x=p.b_draft %}<tr><td class="l">Draft-slot effect</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">Per 1 standard deviation earlier pick</td></tr>{% endwith %}
+    {% with x=p.sigma_reb %}<tr><td class="l">Rebound-control spread</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">How much goalies differ at limiting rebounds</td></tr>{% endwith %}
+  </table></div>
+  <p class="small mut">Ranges are 89% credible intervals (the model is 89% sure the value is inside). Replacement level (the goalies outside each team's top two): <b>{{ repl|signed }}</b> save-% points.</p>
+  <h3>Did the sampler work?</h3>
+  <table class="t">
+    <tr><td class="l">Largest R-hat (should be &lt; 1.01)</td><td class="{% if diag.max_rhat < 1.01 %}pos{% else %}neg{% endif %}">{{ diag.max_rhat|floatformat:3 }}</td></tr>
+    <tr><td class="l">Smallest effective sample size (want &gt; 400)</td><td class="{% if diag.min_ess_bulk > 400 %}pos{% else %}neg{% endif %}">{{ diag.min_ess_bulk|floatformat:0 }}</td></tr>
+    <tr><td class="l">Divergent transitions (want 0)</td><td class="{% if diag.divergences == 0 %}pos{% else %}neg{% endif %}">{{ diag.divergences }}</td></tr>
+    <tr><td class="l">Posterior draws</td><td>{{ diag.n_draws }}</td></tr>
+  </table>
+  {% if diag.divergences and diag.divergences < 10 %}<p class="small mut">{{ diag.divergences }} divergent transition{{ diag.divergences|pluralize }} out of {{ diag.n_draws }} draws is negligible; many would signal a problem.</p>{% endif %}
+  <p class="small mut">R-hat compares independent chains: near 1.00 means they agree. Effective sample size is how many truly independent draws the correlated chain is worth.</p>
+</section>
+<section class="card">
+  <h2>The age curve</h2>
+  <svg id="age"></svg>
+  <p class="small mut">Talent relative to the same goalie at 28, shared by all goalies. Caution: goalies who decline early leave the league, so the oldest ages are estimated from the survivors.</p>
+</section>
+</div>
+
+<section class="card">
+  <h2>Does it actually predict? (backtest)</h2>
+  {% if bt %}
+  <p>The model was refit using only seasons through <b>{{ bt.train_through|season }}</b>, then asked to forecast {{ bt.test_label }} for every goalie who faced at least {{ bt.min_shots }} shots ({{ bt.n }} goalie-seasons). Compared with simple rules a scout might use:</p>
+  <div class="scroll"><table class="t">
+    <thead><tr><th class="l">Method</th><th title="Typical miss, in save-% points, weighted by shots. Lower is better.">Error (RMSE)</th><th title="Correlation with what happened. Higher is better.">Correlation</th><th class="l">How it works</th></tr></thead>
+    {% for m in bt.methods %}<tr><td class="l">{% if forloop.first %}<b>{{ m.name }}</b>{% else %}{{ m.name }}{% endif %}</td><td>{{ m.rmse|floatformat:3 }}</td><td>{{ m.corr|floatformat:2 }}</td><td class="l small mut">{{ m.desc }}</td></tr>{% endfor %}
+  </table></div>
+  <p class="small">Calibration: <b>{{ bt.coverage80|pct }}</b> of actual seasons landed inside the model's 80% predictive range (ideal: 80%).</p>
+  <svg id="bt"></svg>
+  <p class="small mut">Each dot is a goalie-season: forecast (x) vs what happened (y). The scatter is wide because a single season is noisy. That's exactly why a model that knows its own uncertainty matters.</p>
+  {% else %}<p class="mut">Run <code>python manage.py backtest</code> to fill this in.</p>{% endif %}
+</section>
+
+<details open><summary>Limits (read before using this for a decision)</summary><ul>
+  <li>The model inherits MoneyPuck's expected-goals model: anything xG can't see (pre-shot movement, screens) partly lands in the team effect and partly in goalie talent.</li>
+  <li>For a goalie who has only ever played for one team, the split between him and his team leans on the model's assumptions.</li>
+  <li>Regular season only. Playoffs, injuries and workload limits aren't modeled; contract value assumes a fixed number of shots per season.</li>
+  <li>The age curve is the same for everyone, so individual aging differences show up only as drift.</li>
+  <li>Contract figures were hand-collected from PuckPedia on Dec 6, 2026 and may be stale. Edit <code>data/contracts.json</code> to update.</li>
+  <li>Evolving Hockey data needs a login, so it isn't pulled automatically. Export a goalie CSV from their site and run <code>python manage.py import_evolving_hockey file.csv</code> to show their GAR next to this model's numbers.</li>
+</ul></details>
+{{ age_curve|json_script:"agec" }}
+{{ bt|json_script:"btd" }}
+{% endblock %}
+{% block scripts %}
+<script>
+const A = JSON.parse(document.getElementById("agec").textContent);
+GC.bandChart(document.getElementById("age"), [{band: A.map(a => [a[0], a[2], a[3]]), line: A.map(a => [a[0], a[1]])}],
+  {W: 540, H: 300, ystep: 0.5, ylabel: "save-% points vs. age 28", hover: x => { const a = A.find(r => r[0] === x); return a ? `<b>Age ${x}</b><br>${GC.fmt(a[1])} (80%: ${GC.fmt(a[2])} to ${GC.fmt(a[3])})` : null; }});
+const B = JSON.parse(document.getElementById("btd").textContent);
+if (B && B.scatter) {
+  const mx = Math.max(...B.scatter.map(p => p[2]));
+  const s = B.scatter;
+  const lo = Math.min(...s.map(p => p[0])), hi = Math.max(...s.map(p => p[0]));
+  GC.bandChart(document.getElementById("bt"), [
+    {line: [[lo, lo], [hi, hi]], width: 1, color: getComputedStyle(document.documentElement).getPropertyValue("--mut")},
+    {dots: s.map(p => [p[0], p[1], 2 + 4 * Math.sqrt(p[2] / mx), `<b>${p[3]}</b> ${p[4]}<br>forecast ${GC.fmt(p[0])}, actual ${GC.fmt(p[1])}<br>${p[2]} shots`])}
+  ], {H: 360, ylabel: "actual save-% points vs league", xlabel: "forecast save-% points", xstep: (hi - lo) > 1.2 ? 0.5 : 0.25, xfmt: x => GC.fmt(x), zero: true});
+}
+</script>
+{% endblock %}

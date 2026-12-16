@@ -1,0 +1,34 @@
+{% extends "goalies/base.html" %}{% load gfmt %}
+{% block title %}Team defence · Goalie Forecast Lab{% endblock %}
+{% block content %}
+<h1>Team defence effect</h1>
+<p class="sub">How much each team made its goalies look better (+) or worse (−) beyond what expected goals already capture: screens, cross-ice passes, rebound coverage.
+  The model separates this from goalie talent, which matters when you're judging a goalie who's changing teams.</p>
+<div class="grid2">
+<section class="card"><h2>{{ latest_label }}</h2><svg id="forest"></svg>
+  <p class="small mut">Save-% points added to the team's goalies. Most ranges cross zero, so team effects are real but smaller and noisier than goalie talent.</p></section>
+<section class="card"><h2>One team over time</h2>
+  <div class="controls"><div><label for="tm">Team</label><select id="tm"></select></div></div>
+  <svg id="line"></svg>
+  <div class="scroll"><table class="t" id="tt"><thead><tr><th class="l">Season</th><th>Effect</th><th>80% range</th><th>Shots</th></tr></thead><tbody></tbody></table></div>
+</section>
+</div>
+{{ effects|json_script:"eff" }}
+{{ latest|json_script:"latest" }}
+{% endblock %}
+{% block scripts %}
+<script>
+const E = JSON.parse(document.getElementById("eff").textContent), Lt = JSON.parse(document.getElementById("latest").textContent);
+GC.forest(document.getElementById("forest"), Lt.map(e => ({label: e.team, mean: e.mean, lo: e.lo80, hi: e.hi80})), {L: 48, xlabel: "save-% points the defence adds"});
+const teams = [...new Set(E.map(e => e.team))].sort(), sel = document.getElementById("tm"), f = GC.fmt;
+sel.innerHTML = teams.map(t => `<option>${t}</option>`).join(""); sel.value = Lt.length ? Lt[0].team : teams[0];
+function draw() {
+  const rows = E.filter(e => e.team === sel.value);
+  GC.bandChart(document.getElementById("line"), [{band: rows.map(r => [r.season, r.lo80, r.hi80]), line: rows.map(r => [r.season, r.mean])}],
+    {H: 260, ylabel: "save-% points", xfmt: x => "'" + String(x).slice(2)});
+  document.querySelector("#tt tbody").innerHTML = rows.slice().reverse().map(r =>
+    `<tr><td class="l">${r.season}-${String(r.season + 1).slice(2)}</td><td class="${r.mean >= 0 ? "pos" : "neg"}">${f(r.mean)}</td><td class="mut">${f(r.lo80)} to ${f(r.hi80)}</td><td>${r.shots}</td></tr>`).join("");
+}
+sel.addEventListener("change", draw); draw();
+</script>
+{% endblock %}

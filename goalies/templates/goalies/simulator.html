@@ -1,0 +1,48 @@
+{% extends "goalies/base.html" %}{% load gfmt %}
+{% block title %}Season simulator · Goalie Forecast Lab{% endblock %}
+{% block content %}
+<h1>Season simulator</h1>
+<p class="sub">A front-office "what if": put any goalie in front of any team's defence, set his workload, and see the range of seasons the model expects, luck included.</p>
+<div class="card">
+  <div class="controls">
+    <div><label for="g">Goalie</label><select id="g">{% for id, n in choices %}<option value="{{ id }}" {% if preset == id|stringformat:"d" %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label for="s">Season</label><select id="s">{% for v, l in seasons %}<option value="{{ v }}" {% if forloop.counter == 2 %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label for="sh">Shots faced: <span id="shv"></span></label><input id="sh" type="range" min="200" max="2200" step="50" value="1500">
+      <div class="small mut">≈ <span id="gpv"></span> starts at 28 shots a game</div></div>
+    <div><label for="tm">Team in front of him ({{ run.league.last_full_season|season }} defence)</label><select id="tm"><option value="0">League-average team</option>
+      {% for t in teams %}<option value="{{ t.mean|floatformat:3 }}">{{ t.team }} ({{ t.mean|signed }})</option>{% endfor %}</select></div>
+  </div>
+</div>
+<div id="out" class="kpis" style="margin-top:14px"></div>
+<section class="card"><h2>Range of simulated seasons</h2><svg id="hist"></svg>
+  <p class="small mut">Each bar is a share of 4,000 simulated seasons. Spread comes from three places: uncertainty about his true talent, the team's real effect, and plain shot-to-shot luck.</p></section>
+<details><summary>How the simulator works</summary><ul>
+  <li>Draws his talent for that season from the model's posterior (for future seasons this includes aging and year-to-year drift).</li>
+  <li>Expected goals for the workload = shots × the league's average expected goals per shot.</li>
+  <li>Applies the team's defence effect (with its uncertainty), then draws actual goals from a Poisson distribution, which is the standard model for counting rare events like goals.</li>
+  <li>"Goals saved" is versus a league-average goalie facing the same shots.</li>
+</ul></details>
+{% endblock %}
+{% block scripts %}
+<script>
+const f = GC.fmt, $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const sv = x => x.toFixed(3).replace(/^0/, "");
+async function run() {
+  $("shv").textContent = $("sh").value; $("gpv").textContent = Math.round($("sh").value / 28);
+  const r = await fetch(`/api/outlook/?g=${$("g").value}&season=${$("s").value}&shots=${$("sh").value}&team_pts=${$("tm").value}`);
+  if (!r.ok) { $("out").innerHTML = "<p class='mut'>No forecast for that goalie and season.</p>"; $("hist").innerHTML = ""; return; }
+  const d = await r.json(), k = (b, s, c = "") => `<div class="kpi"><b class="${c}">${b}</b><span>${s}</span></div>`;
+  $("out").innerHTML =
+    k(f(d.talent.mean), `true talent, save-% points (80%: ${f(d.talent.lo)} to ${f(d.talent.hi)})`, d.talent.mean >= 0 ? "pos" : "neg") +
+    k(f(d.gsax.mean, 1), `goals saved vs average goalie (80%: ${f(d.gsax.lo, 1)} to ${f(d.gsax.hi, 1)})`, d.gsax.mean >= 0 ? "pos" : "neg") +
+    k(f(d.wins.mean, 1), "wins added vs average goalie (6 goals ≈ 1 win)") +
+    k(sv(d.sv_pct.mean), `expected save % (80%: ${sv(d.sv_pct.lo)}–${sv(d.sv_pct.hi)}); league-average goalie ${sv(d.league_sv_pct)}`) +
+    k(Math.round(100 * d.p_above_avg) + "%", "chance of an above-average season") +
+    k(Math.round(100 * d.p_plus10) + "% / " + Math.round(100 * d.p_minus10) + "%", "chance of a big season (+10) / a bad one (−10)");
+  GC.histogram($("hist"), d.hist.edges, d.hist.counts, {xlabel: "goals saved vs a league-average goalie", colorBy: m => m >= 0 ? css("--green") : css("--red")});
+}
+["g", "s", "sh", "tm"].forEach(id => $(id).addEventListener("input", run));
+run();
+</script>
+{% endblock %}

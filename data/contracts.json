@@ -1,0 +1,233 @@
+{
+ "note": "Hand-collected from PuckPedia on 2026-12-06 (carried over from the prototype). May be out of date.",
+ "contracts": [
+  {
+   "name": "Jake Allen",
+   "cap_hit_m": 1.8,
+   "end_season": 2029,
+   "role_shots": 1500
+  },
+  {
+   "name": "Yaroslav Askarov",
+   "cap_hit_m": 2.0,
+   "end_season": 2026,
+   "role_shots": 1500
+  },
+  {
+   "name": "Jordan Binnington",
+   "cap_hit_m": 6.0,
+   "end_season": 2026,
+   "role_shots": 1500
+  },
+  {
+   "name": "Mackenzie Blackwood",
+   "cap_hit_m": 5.25,
+   "end_season": 2029,
+   "role_shots": 700
+  },
+  {
+   "name": "Sergei Bobrovsky",
+   "cap_hit_m": 7.0,
+   "end_season": 2028,
+   "role_shots": 1500
+  },
+  {
+   "name": "Joey Daccord",
+   "cap_hit_m": 5.0,
+   "end_season": 2029,
+   "role_shots": 1500
+  },
+  {
+   "name": "Jakub Dobes",
+   "cap_hit_m": 0.96,
+   "end_season": 2026,
+   "role_shots": 1500,
+   "next_cap_hit_m": 5.36,
+   "next_end_season": 2029,
+   "next_deal": "Next deal: $5.36M through 2029-30"
+  },
+  {
+   "name": "Lukas Dostal",
+   "cap_hit_m": 6.5,
+   "end_season": 2029,
+   "role_shots": 1500
+  },
+  {
+   "name": "Anton Forsberg",
+   "cap_hit_m": 2.25,
+   "end_season": 2026,
+   "role_shots": 700
+  },
+  {
+   "name": "John Gibson",
+   "cap_hit_m": 6.4,
+   "end_season": 2026,
+   "role_shots": 1500
+  },
+  {
+   "name": "Jet Greaves",
+   "cap_hit_m": 5.0,
+   "end_season": 2028,
+   "role_shots": 1500
+  },
+  {
+   "name": "Filip Gustavsson",
+   "cap_hit_m": 6.8,
+   "end_season": 2030,
+   "role_shots": 1500
+  },
+  {
+   "name": "Connor Hellebuyck",
+   "cap_hit_m": 8.5,
+   "end_season": 2030,
+   "role_shots": 1500
+  },
+  {
+   "name": "Joel Hofer",
+   "cap_hit_m": 3.4,
+   "end_season": 2026,
+   "role_shots": 1500
+  },
+  {
+   "name": "Spencer Knight",
+   "cap_hit_m": 5.83,
+   "end_season": 2028,
+   "role_shots": 1500
+  },
+  {
+   "name": "Darcy Kuemper",
+   "cap_hit_m": 5.25,
+   "end_season": 2026,
+   "role_shots": 1500
+  },
+  {
+   "name": "Kevin Lankinen",
+   "cap_hit_m": 4.5,
+   "end_season": 2029,
+   "role_shots": 1500
+  },
+  {
+   "name": "Ukko-Pekka Luukkonen",
+   "cap_hit_m": 4.75,
+   "end_season": 2028,
+   "role_shots": 700
+  },
+  {
+   "name": "Alex Lyon",
+   "cap_hit_m": 1.5,
+   "end_season": 2026,
+   "role_shots": 700
+  },
+  {
+   "name": "Jacob Markstrom",
+   "cap_hit_m": 6.0,
+   "end_season": 2027,
+   "role_shots": 1500
+  },
+  {
+   "name": "Alex Nedeljkovic",
+   "cap_hit_m": 3.0,
+   "end_season": 2027,
+   "role_shots": 1500
+  },
+  {
+   "name": "Jake Oettinger",
+   "cap_hit_m": 8.25,
+   "end_season": 2032,
+   "role_shots": 1500
+  },
+  {
+   "name": "Juuse Saros",
+   "cap_hit_m": 7.74,
+   "end_season": 2032,
+   "role_shots": 1500
+  },
+  {
+   "name": "Igor Shesterkin",
+   "cap_hit_m": 11.57,
+   "end_season": 2032,
+   "role_shots": 1500
+  },
+  {
+   "name": "Arturs Silovs",
+   "cap_hit_m": 2.8,
+   "end_season": 2026,
+   "role_shots": 1500
+  },
+  {
+   "name": "Stuart Skinner",
+   "cap_hit_m": 3.75,
+   "end_season": 2027,
+   "role_shots": 1500
+  },
+  {
+   "name": "Ilya Sorokin",
+   "cap_hit_m": 8.25,
+   "end_season": 2031,
+   "role_shots": 1500
+  },
+  {
+   "name": "Jeremy Swayman",
+   "cap_hit_m": 8.25,
+   "end_season": 2031,
+   "role_shots": 1500
+  },
+  {
+   "name": "Logan Thompson",
+   "cap_hit_m": 5.85,
+   "end_season": 2030,
+   "role_shots": 1500
+  },
+  {
+   "name": "Linus Ullmark",
+   "cap_hit_m": 8.25,
+   "end_season": 2028,
+   "role_shots": 1500
+  },
+  {
+   "name": "Andrei Vasilevskiy",
+   "cap_hit_m": 9.5,
+   "end_season": 2027,
+   "role_shots": 1500
+  },
+  {
+   "name": "Karel Vejmelka",
+   "cap_hit_m": 4.75,
+   "end_season": 2029,
+   "role_shots": 1500
+  },
+  {
+   "name": "Dan Vladar",
+   "cap_hit_m": 3.35,
+   "end_season": 2026,
+   "role_shots": 1500,
+   "next_cap_hit_m": 5.5,
+   "next_end_season": 2031,
+   "next_deal": "Next deal: $5.50M through 2031-32"
+  },
+  {
+   "name": "Jesper Wallstedt",
+   "cap_hit_m": 2.2,
+   "end_season": 2026,
+   "role_shots": 1500
+  },
+  {
+   "name": "Scott Wedgewood",
+   "cap_hit_m": 2.5,
+   "end_season": 2026,
+   "role_shots": 1500
+  },
+  {
+   "name": "Dustin Wolf",
+   "cap_hit_m": 7.5,
+   "end_season": 2032,
+   "role_shots": 1500
+  },
+  {
+   "name": "Joseph Woll",
+   "cap_hit_m": 3.67,
+   "end_season": 2027,
+   "role_shots": 1500
+  }
+ ]
+}

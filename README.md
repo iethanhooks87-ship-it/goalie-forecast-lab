@@ -1,1 +1,83 @@
-# goalie-forecast-lab
+# Goalie Forecast Lab
+
+A Django platform that forecasts NHL goalie performance with a **Bayesian hierarchical model**.
+It answers the front-office question: *how good will this goalie be over the next few years, how sure
+are we, and what is his contract worth?*
+
+It grew out of the "Goalie Talent Explorer" prototype and keeps that prototype's idea (talent in
+save-% points, history + forecast bands, contract wins above replacement) as a full web app.
+
+## What's inside
+
+| Page | What it does |
+|---|---|
+| **Leaderboard** | Every recent goalie: talent now, next-season forecast with 80% range, career GSAx, rebound control, cap hit, contract WAR, $ per win. Search, filter, sort, tick goalies to compare. |
+| **Goalie profile** | Talent history and 5-year forecast chart, probability of being above average or elite, interactive season outlook (shots slider + "put him on team X"), skill profile (danger tilt, rebound control), contract value by season, similar goalies, full season table (Hockey Reference + MoneyPuck, plus Evolving Hockey if imported). |
+| **Compare** | Overlay up to 6 goalies; head-to-head odds (true talent, and a real season with luck). |
+| **Season simulator** | 4,000 simulated seasons for any goalie, workload and team defence. |
+| **Team defence** | Each team-season's effect on its goalies beyond expected goals. |
+| **How the model works** | Plain-language explanation, learned parameters, age curve, sampler diagnostics, out-of-sample backtest vs simple baselines. |
+
+JSON endpoints: `/api/goalie/<id>/`, `/api/outlook/?g=&season=&shots=&team_pts=`, `/api/h2h/?a=&b=&season=&shots=`.
+
+## The model (short version)
+
+```
+goals[goalie, season, danger] ~ Poisson( xG × e^league[season,danger] × e^-team[team,season] × e^-talent × e^-tilt[goalie,danger] )
+talent[goalie, season] = baseline[goalie] + age_curve(age) + drift[goalie, season]
+baseline ~ Normal(b_height·height + b_draft·draft_slot, sigma_base)   # partial pooling
+drift    = AR(1): drift_t = rho·drift_(t-1) + Normal(0, sigma_drift)    # gaps in a career handled
+rebounds ~ NegBinomial( xRebounds × e^-rebound_skill[goalie] )          # separate rebound-control piece
+```
+
+* Fit with NUTS MCMC (PyMC, using the nutpie sampler when installed). 4 chains × 1,000 draws.
+* The AR(1) drift is written in closed form with a cumulative sum, so it's fast.
+* Forecasts roll every posterior draw forward (aging + future drift). The simulator adds team-effect
+  uncertainty and Poisson goal luck.
+* Display unit: save-% points vs a league-average goalie (xG-weighted), so +1.0 = 1 extra save per 100 shots.
+* Replacement level = goalies outside each season's top 64 by games, last 3 full seasons.
+  Wins = goals / 6.
+
+## Data
+
+| Source | What | How |
+|---|---|---|
+| MoneyPuck | Goalie season summaries 2008-09 onward: xGA by danger, GA, shots, rebounds, freezes, 5v5 / PK splits | `fetch_data` (cached in `data/raw/moneypuck`) |
+| Hockey Reference | GP, GS, W-L-OT, SV%, GAA, SO, quality starts, really bad starts, GSAA, GA%- | `fetch_data` (4 s between pages) |
+| NHL API | Birth date, height, draft slot, current team, headshot | `fetch_data` |
+| Evolving Hockey | GAR / GSAx (login required) | export a CSV, then `import_evolving_hockey` |
+| Contracts | Cap hits from PuckPedia, hand-collected Dec 6 2026 | `data/contracts.json` → `load_contracts` |
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py fetch_data          # ~3 min first time (Hockey Reference is rate-limited on purpose)
+python manage.py load_contracts
+python manage.py fit_model           # MCMC
+python manage.py backtest            # optional: out-of-sample check shown on the model page
+python manage.py runserver
+```
+
+Weekly in-season update: `python manage.py fetch_data --refresh-current && python manage.py fit_model`.
+
+Model assumptions (draws, forecast horizon, goals per win, league minimum salary) live in
+`GOALIE_MODEL` in `goalieproj/settings.py`.
+
+## Code map
+
+```
+goalies/sources/fetch.py      downloaders (cached)
+goalies/sources/load.py       raw files -> database, name/team matching
+goalies/modeling/bayes.py     the PyMC model, diagnostics, forecasting
+goalies/modeling/pipeline.py  fit -> estimates, forecasts, team effects, contract value
+goalies/modeling/simulate.py  season outlook + head-to-head on stored posterior draws
+goalies/management/commands/  fetch_data, load_contracts, fit_model, backtest, import_evolving_hockey
+goalies/templates, static/    pages + a tiny dependency-free SVG chart library
+```
+
+## Limits
+
+Regular season only; MoneyPuck's xG model is taken as given; team vs goalie separation is weaker for
+goalies who never changed teams; one shared age curve; contract value assumes fixed workloads.

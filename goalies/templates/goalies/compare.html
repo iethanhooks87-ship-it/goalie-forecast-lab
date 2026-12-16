@@ -1,0 +1,82 @@
+{% extends "goalies/base.html" %}
+{% block title %}Compare · Goalie Forecast Lab{% endblock %}
+{% block content %}
+<h1>Compare goalies</h1>
+<p class="sub">Overlay talent histories and forecasts (up to 6), then check who's more likely to be better.</p>
+<div class="card">
+  <div class="controls">
+    <div><label for="pick">Add a goalie</label>
+      <select id="pick"><option value="">Choose…</option>{% for id, n in choices %}<option value="{{ id }}">{{ n }}</option>{% endfor %}</select></div>
+    <div><label for="from">Show from</label><select id="from"><option value="2008">2008-09</option><option value="2015">2015-16</option><option value="2019" selected>2019-20</option><option value="2022">2022-23</option></select></div>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+<section class="card"><svg id="ch"></svg>
+  <div class="legend">Solid = estimated talent (seasons played) · dashed = forecast · shaded = 80% range</div></section>
+
+<section class="card">
+  <h2>Head to head</h2>
+  <div class="controls">
+    <div><label for="ha">Goalie A</label><select id="ha"></select></div>
+    <div><label for="hb">Goalie B</label><select id="hb"></select></div>
+    <div><label for="hs">Season</label><select id="hs">{% for v, l in seasons %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <div><label for="hsh">Shots each: <span id="hshv">1500</span></label><input id="hsh" type="range" min="300" max="2200" step="50" value="1500"></div>
+  </div>
+  <div id="hout" class="kpis" style="margin-top:12px"></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const NAMES = {}; {% for id, n in choices %}NAMES[{{ id }}] = "{{ n|escapejs }}";{% endfor %}
+let ids = "{{ preset|escapejs }}".split(",").map(Number).filter(x => NAMES[x]);
+const cache = {};
+const f = GC.fmt, lab = s => s + "-" + String(s + 1).slice(2);
+async function load(id) { if (!cache[id]) cache[id] = await (await fetch(`/api/goalie/${id}/`)).json(); return cache[id]; }
+async function draw() {
+  const chips = document.getElementById("chips");
+  chips.innerHTML = ids.map((id, i) => `<span class="chip" style="border-left:4px solid ${GC.PALETTE[i]}">${NAMES[id]}<button data-id="${id}" aria-label="remove">×</button></span>`).join("");
+  chips.querySelectorAll("button").forEach(b => b.onclick = () => { ids = ids.filter(x => x != b.dataset.id); sync(); });
+  const from = +document.getElementById("from").value;
+  const data = await Promise.all(ids.map(load));
+  const series = [];
+  data.forEach((d, i) => {
+    const est = d.estimates.filter(e => e.season >= from);
+    const past = est.filter(e => e.kind === "past"), fc = est.filter(e => e.kind === "forecast");
+    const join = past.length ? [past[past.length - 1]].concat(fc) : fc;
+    const c = GC.PALETTE[i];
+    series.push({color: c, band: past.map(e => [e.season, e.lo80, e.hi80]), line: past.map(e => [e.season, e.mean]), bandOpacity: data.length > 1 ? .06 : .12});
+    series.push({color: c, band: join.map(e => [e.season, e.lo80, e.hi80]), line: join.map(e => [e.season, e.mean]), dash: true, bandOpacity: data.length > 1 ? .04 : .08});
+  });
+  const svg = document.getElementById("ch");
+  if (!series.length) { svg.innerHTML = ""; return; }
+  GC.bandChart(svg, series, {ylabel: "save-% points vs league-average goalie", xfmt: x => "'" + String(x).slice(2), hover: x => {
+    const lines = data.map((d, i) => { const e = d.estimates.find(e => e.season === x);
+      return e ? `<span style="color:${GC.PALETTE[i]}">●</span> ${d.name}: ${f(e.mean)} <span class="mut">(${f(e.lo80)} to ${f(e.hi80)})</span>` : null; }).filter(Boolean);
+    return lines.length ? `<b>${lab(x)}</b><br>` + lines.join("<br>") : null; }});
+}
+function fillH2H() {
+  ["ha", "hb"].forEach((s, k) => { const el = document.getElementById(s), prev = el.value;
+    el.innerHTML = ids.map(id => `<option value="${id}">${NAMES[id]}</option>`).join("");
+    if (ids.includes(+prev)) el.value = prev; else if (ids[k]) el.value = ids[k]; });
+  h2h();
+}
+async function h2h() {
+  const a = document.getElementById("ha").value, b = document.getElementById("hb").value, out = document.getElementById("hout");
+  document.getElementById("hshv").textContent = document.getElementById("hsh").value;
+  if (!a || !b || a === b) { out.innerHTML = "<p class='mut'>Add at least two goalies above.</p>"; return; }
+  const r = await fetch(`/api/h2h/?a=${a}&b=${b}&season=${document.getElementById("hs").value}&shots=${document.getElementById("hsh").value}`);
+  if (!r.ok) { out.innerHTML = "<p class='mut'>No forecast for one of them in that season.</p>"; return; }
+  const d = await r.json(), k = (x, s) => `<div class="kpi"><b>${x}</b><span>${s}</span></div>`;
+  out.innerHTML = k(Math.round(100 * d.p_talent) + "%", `chance ${NAMES[a]} has more true talent`) +
+    k(Math.round(100 * d.p_season) + "%", `chance ${NAMES[a]} allows fewer goals over the season (luck included)`) +
+    k(f(d.goals_diff.mean, 1), `goals ${NAMES[a]} saves vs ${NAMES[b]} (80%: ${f(d.goals_diff.lo, 0)} to ${f(d.goals_diff.hi, 0)})`) +
+    k(f(d.talent_diff.mean), `talent gap in save-% points (80%: ${f(d.talent_diff.lo)} to ${f(d.talent_diff.hi)})`);
+}
+function sync() { history.replaceState(null, "", "?ids=" + ids.join(",")); draw(); fillH2H(); }
+document.getElementById("pick").addEventListener("change", e => { const v = +e.target.value; if (v && !ids.includes(v) && ids.length < 6) ids.push(v); e.target.value = ""; sync(); });
+document.getElementById("from").addEventListener("change", draw);
+["ha", "hb", "hs", "hsh"].forEach(id => document.getElementById(id).addEventListener("input", h2h));
+document.getElementById("hs").selectedIndex = 1;
+sync();
+</script>
+{% endblock %}

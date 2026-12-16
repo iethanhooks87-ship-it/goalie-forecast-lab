@@ -1,0 +1,85 @@
+{% extends "goalies/base.html" %}{% load gfmt %}
+{% block title %}Leaderboard · Goalie Forecast Lab{% endblock %}
+{% block content %}
+<h1>Goalie talent leaderboard</h1>
+<p class="sub">Bayesian hierarchical model · {{ rows|length }} goalies who played in {{ cur|add:-1|season }} or {{ cur_label }} ·
+  sorted by projected {{ next_label }} talent. Click a column to sort, a name for the full profile.</p>
+
+<div class="card">
+  <div class="controls">
+    <div><label for="q">Search</label><input id="q" type="text" placeholder="Name or team"></div>
+    <div><label for="age">Age</label>
+      <select id="age"><option value="">All</option><option value="0-25">25 and under</option><option value="26-30">26–30</option><option value="31-99">31+</option></select></div>
+    <div><label for="minshots">Career shots faced</label>
+      <select id="minshots"><option value="0">Any</option><option value="1000" selected>1,000+</option><option value="5000">5,000+</option></select></div>
+    <div><label><input id="contracted" type="checkbox"> Only goalies with contract data</label></div>
+    <div><button class="ghost" id="cmp">Compare checked</button></div>
+  </div>
+  <div class="scroll" style="margin-top:12px">
+  <table class="t" id="lb">
+    <thead><tr>
+      <th class="l" style="cursor:default"></th>
+      <th class="l">Goalie</th><th class="l">Team</th><th>Age</th>
+      <th title="Model's estimate of true talent right now">Now ({{ cur_label }})</th>
+      <th class="sorted" title="Projected talent next season">Next ({{ next_label }})</th>
+      <th class="l" style="cursor:default">80% range, next season</th>
+      <th title="Career goals saved above expected (raw MoneyPuck)">Career GSAx</th>
+      <th title="Career shots on goal faced">Shots</th>
+      <th title="Rebounds allowed vs expected; + = fewer rebounds than expected">Rebound ctrl</th>
+      <th>Cap hit</th>
+      <th title="Wins above replacement over remaining contract (model forecast)">Contract WAR</th>
+      <th title="Cap dollars above league minimum per win above replacement">$ / win</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  </div>
+  <p class="small mut">Ranges are wide on purpose: most single-season save percentage is luck. Overlapping ranges mean the model can't confidently separate two goalies.</p>
+</div>
+{{ rows|json_script:"rows" }}
+{% endblock %}
+{% block scripts %}
+<script>
+const rows = JSON.parse(document.getElementById("rows").textContent);
+const tb = document.querySelector("#lb tbody");
+const lo = Math.min(...rows.map(r => r.next_lo), -0.5), hi = Math.max(...rows.map(r => r.next_hi), 0.5);
+const P = v => ((v - lo) / (hi - lo) * 100).toFixed(1) + "%";
+const f = GC.fmt;
+function render() {
+  const q = document.getElementById("q").value.toLowerCase();
+  const age = document.getElementById("age").value;
+  const ms = +document.getElementById("minshots").value;
+  const con = document.getElementById("contracted").checked;
+  tb.innerHTML = "";
+  rows.forEach(r => {
+    if (q && !(r.name.toLowerCase().includes(q) || (r.team || "").toLowerCase().includes(q))) return;
+    if (age) { const [a, b] = age.split("-").map(Number); if (r.age === null || r.age < a || r.age > b) return; }
+    if (r.shots < ms) return;
+    if (con && r.cap === null) return;
+    const tr = document.createElement("tr");
+    const c = v => v === null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "";
+    tr.innerHTML = `<td><input type="checkbox" value="${r.id}"></td>
+      <td class="l"><a href="/goalie/${r.id}/">${r.name}</a>${r.active_now ? "" : ' <span class="pill" title="No games yet this season">idle</span>'}</td>
+      <td class="l">${r.team || ""}</td><td>${r.age ?? "—"}</td>
+      <td data-v="${r.now}" class="${c(r.now)}">${f(r.now)}</td>
+      <td data-v="${r.next}" class="${c(r.next)}"><b>${f(r.next)}</b></td>
+      <td class="l" data-v="${r.next}"><div class="bar"><div class="zero" style="left:${P(0)}"></div>
+        <div class="rng" style="left:${P(r.next_lo)};width:calc(${P(r.next_hi)} - ${P(r.next_lo)})"></div>
+        <div class="pt" style="left:${P(r.next)}"></div></div></td>
+      <td data-v="${r.gsax}" class="${c(r.gsax)}">${f(r.gsax, 1)}</td>
+      <td data-v="${r.shots}">${r.shots.toLocaleString()}</td>
+      <td data-v="${r.reb ?? ""}" class="${c(r.reb)}">${r.reb === null ? "—" : f(r.reb, 1) + "%"}</td>
+      <td data-v="${r.cap ?? ""}">${r.cap === null ? "—" : "$" + r.cap.toFixed(2) + "M"}</td>
+      <td data-v="${r.war ?? ""}" class="${c(r.war)}">${r.war === null ? "—" : r.war.toFixed(1)}</td>
+      <td data-v="${r.cpw ?? ""}">${r.cpw === null ? "—" : "$" + r.cpw.toFixed(1) + "M"}</td>`;
+    tb.appendChild(tr);
+  });
+}
+["q", "age", "minshots", "contracted"].forEach(id => document.getElementById(id).addEventListener("input", render));
+render();
+GC.sortableTable(document.getElementById("lb"));
+document.getElementById("cmp").addEventListener("click", () => {
+  const ids = Array.from(tb.querySelectorAll("input:checked")).map(i => i.value);
+  if (ids.length) location.href = "/compare/?ids=" + ids.slice(0, 6).join(",");
+});
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% load static gfmt %}<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Goalie Forecast Lab{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'goalies/site.css' %}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥅</text></svg>">
+<script src="{% static 'goalies/charts.js' %}"></script>
+</head><body>
+<header class="top"><div class="in">
+  <a class="brand" href="{% url 'leaderboard' %}">🥅 Goalie Forecast Lab</a>
+  <nav>
+    {% with u=request.resolver_match.url_name %}
+    <a href="{% url 'leaderboard' %}" class="{% if u == 'leaderboard' %}on{% endif %}">Leaderboard</a>
+    <a href="{% url 'compare' %}" class="{% if u == 'compare' %}on{% endif %}">Compare</a>
+    <a href="{% url 'simulator' %}" class="{% if u == 'simulator' %}on{% endif %}">Season simulator</a>
+    <a href="{% url 'teams' %}" class="{% if u == 'teams' %}on{% endif %}">Team defence</a>
+    <a href="{% url 'model' %}" class="{% if u == 'model' %}on{% endif %}">How the model works</a>
+    {% endwith %}
+  </nav>
+</div></header>
+<main>{% block content %}{% endblock %}</main>
+<footer>
+  Data: MoneyPuck (expected goals, danger splits, rebounds), Hockey Reference (traditional stats), NHL API (bios){% if run %}; model run {{ run.created|date:"M j, Y" }}, data through {{ run.last_season|season }}{% if in_progress %} (in progress){% endif %}{% endif %}.
+  Talent is in <b>save-% points vs. a league-average goalie</b>: +1.0 = one extra save per 100 shots (≈15 goals over a 1,500-shot season).
+  Personal portfolio project.
+</footer>
+{% block scripts %}{% endblock %}
+</body></html>

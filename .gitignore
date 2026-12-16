@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+db.sqlite3
+data/raw/
+data/model/
+data/*.log
+data/evolving_hockey/*.csv
+.env
