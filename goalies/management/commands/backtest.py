@@ -27,16 +27,21 @@ class Command(BaseCommand):
         p.add_argument("--train-through", type=int, default=2023)
         p.add_argument("--test-seasons", type=int, default=2)
         p.add_argument("--min-shots", type=int, default=400)
-        p.add_argument("--draws", type=int, default=1500)
-        p.add_argument("--tune", type=int, default=1500)
+        p.add_argument("--draws", type=int, help="default: same as the main model (GOALIE_MODEL)")
+        p.add_argument("--tune", type=int, help="default: same as the main model (GOALIE_MODEL)")
 
     def handle(self, train_through, test_seasons, min_shots, draws, tune, **kw):
         log = self.stdout.write
         rng = np.random.default_rng(5)
         tests = list(range(train_through + 1, train_through + 1 + test_seasons))
         log(f"Fitting on seasons through {train_through} ...")
-        D, idata = pipeline.fit_run(last_season=train_through, log=log, draws=draws, tune=tune)
+        D, idata = pipeline.fit_run(last_season=train_through, log=log, draws=draws, tune=tune,
+                                    save_as="backtest_fit.nc")
         diag = bayes.diagnostics(idata)
+        if diag["max_rhat"] > 1.01 or diag["min_ess_bulk"] < 400:
+            self.stderr.write(self.style.ERROR(
+                f"  WARNING: sampler did not converge (max R-hat {diag['max_rhat']:.3f}, min ESS "
+                f"{diag['min_ess_bulk']:.0f}). Results are not reliable; rerun before publishing."))
         r_season, _ = pipeline.league_rates(D)
         talent_obs = bayes.flat(idata, "talent_obs")
         ref = bayes.league_reference(D, talent_obs)
@@ -75,7 +80,7 @@ class Command(BaseCommand):
             dz = (-np.log(go.draft_overall or 300) - ds[0]) / ds[1]
             n = len(pick)
             base = base_cov["b_height"] * hz + base_cov["b_draft"] * dz + base_cov["sigma_base"] * rng.standard_normal(n)
-            stat = base_cov["sd"] / np.sqrt(1 - base_cov["rho"] ** 2) * rng.standard_normal(n)
+            stat = base_cov["sd"] * rng.standard_normal(n)   # first-season drift, as in the model
             proj[g] = np.stack([base + base_cov["b_age"] @ bayes.age_basis(ages[g].get(S) or 25) + stat
                                 for S in tests], 1)
 

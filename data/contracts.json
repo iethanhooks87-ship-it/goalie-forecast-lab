@@ -1,5 +1,5 @@
 {
- "note": "Hand-collected from PuckPedia on 2026-12-06 (carried over from the prototype). May be out of date.",
+ "note": "Cap hits from public contract reports (PuckPedia, NHL.com) as of December 2026. Spot-checked Dec 16, 2026. May be out of date.",
  "contracts": [
   {
    "name": "Jake Allen",
@@ -39,7 +39,7 @@
   },
   {
    "name": "Jakub Dobes",
-   "cap_hit_m": 0.96,
+   "cap_hit_m": 0.965,
    "end_season": 2026,
    "role_shots": 1500,
    "next_cap_hit_m": 5.36,
@@ -144,7 +144,7 @@
   },
   {
    "name": "Igor Shesterkin",
-   "cap_hit_m": 11.57,
+   "cap_hit_m": 11.5,
    "end_season": 2032,
    "role_shots": 1500
   },

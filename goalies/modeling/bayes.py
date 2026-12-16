@@ -211,7 +211,7 @@ def build_model(D: Design):
     return m
 
 
-def fit(D: Design, draws=1000, tune=1000, chains=4, seed=7):
+def fit(D: Design, draws=1000, tune=1000, chains=4, seed=7, save_as="last_fit.nc"):
     import pymc as pm
     m = build_model(D)
     with m:
@@ -222,9 +222,11 @@ def fit(D: Design, draws=1000, tune=1000, chains=4, seed=7):
             idata = pm.sample(nuts_sampler="nutpie", **kw)
         except ImportError:
             idata = pm.sample(idata_kwargs={"log_likelihood": False}, **kw)
+    if not save_as:
+        return m, idata
     try:
         from django.conf import settings
-        idata.to_netcdf(str(settings.DATA_DIR / "model" / "last_fit.nc"), engine="h5netcdf")
+        idata.to_netcdf(str(settings.DATA_DIR / "model" / save_as), engine="h5netcdf")
     except Exception as e:  # saving is a convenience for offline diagnostics only
         print(f"  (could not save posterior to disk: {e})")
     return m, idata
@@ -288,7 +290,11 @@ def league_reference(D: Design, talent_obs):
 
 
 def to_points(theta_rel, r):
-    """log-scale talent relative to league -> save-% points above league average."""
+    """log-scale talent relative to league -> save-% points above league average.
+
+    r = goals a league-average goalie allows per shot on goal (1 - league save %).
+    He allows r per shot; a goalie better by theta_rel allows r * e^-theta_rel; the gap per 100 shots
+    is the save-% points."""
     return 100.0 * r * (1.0 - np.exp(-theta_rel))
 
 

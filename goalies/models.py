@@ -180,7 +180,7 @@ class ModelRun(models.Model):
 
 
 class TalentEstimate(models.Model):
-    """Model estimate of a goalie's true talent in one season, in save-% points above expected.
+    """Model estimate of a goalie's true talent in one season, in save-% points vs a league-average goalie.
 
     kind: 'past' = season with data, 'forecast' = future season (no data yet).
     """

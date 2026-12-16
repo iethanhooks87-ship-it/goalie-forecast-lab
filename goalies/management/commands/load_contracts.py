@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from goalies.models import Contract, Goalie
 from goalies.sources.load import norm_name
@@ -18,6 +18,8 @@ class Command(BaseCommand):
     def handle(self, path, **kw):
         data = json.loads(Path(path).read_text())
         by_name = {norm_name(g.name): g for g in Goalie.objects.all()}
+        if not by_name:
+            raise CommandError("No goalies in the database yet. Run `python manage.py fetch_data` first.")
         n = 0
         for c in data["contracts"]:
             g = by_name.get(norm_name(c["name"]))

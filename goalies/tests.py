@@ -1,4 +1,6 @@
 import numpy as np
+import datetime as dt
+
 from django.test import SimpleTestCase
 
 from goalies.modeling.bayes import age_basis, to_points
@@ -26,7 +28,7 @@ class DriftMathTests(SimpleTestCase):
 
 class UnitTests(SimpleTestCase):
     def test_points_conversion(self):
-        # zero talent = zero points; 10% fewer goals at 0.09 xG/shot ~ +0.86 points
+        # zero talent = zero points; 10% fewer goals when an average goalie allows 0.09/shot = +0.9 points
         self.assertAlmostEqual(float(to_points(0.0, 0.09)), 0.0)
         self.assertAlmostEqual(float(to_points(-np.log(0.9), 0.09)), 0.9, places=6)
 
@@ -51,3 +53,32 @@ class SourceParsingTests(SimpleTestCase):
         self.assertEqual(ID_RE.search(row).group(1), "helleco01")
         cells = dict(CELL_RE.findall(row))
         self.assertIn("63", cells["goalie_games"])
+
+
+class ValueMathTests(SimpleTestCase):
+    def test_points_round_trip(self):
+        """The simulator turns a team's save-% points back into the model's log scale; it must invert to_points."""
+        r = 0.105
+        for pts in (-1.2, -0.3, 0.4, 1.5):
+            x = -np.log(1 - pts / (100 * r))
+            self.assertAlmostEqual(float(to_points(x, r)), pts, places=9)
+
+    def test_wins_above_replacement(self):
+        """+1.0 point over replacement on 1,500 shots = 15 goals = 2.5 wins at 6 goals per win."""
+        pts, repl, shots, gpw = 0.76, -0.24, 1500, 6.0
+        self.assertAlmostEqual(shots * (pts - repl) / 100 / gpw, 2.5)
+
+    def test_contract_years_and_cap(self):
+        from goalies.models import Contract
+        c = Contract(cap_hit_m=0.965, end_season=2026, next_cap_hit_m=5.36, next_end_season=2029)
+        self.assertEqual(c.seasons_remaining(2026), [2026, 2027, 2028, 2029])
+        self.assertEqual(c.cap_hit_for(2026), 0.965)
+        self.assertEqual(c.cap_hit_for(2027), 5.36)
+        self.assertIsNone(c.cap_hit_for(2030))
+
+    def test_age_uses_feb_1(self):
+        from goalies.models import Goalie
+        g = Goalie(nhl_id=1, name="x", birth_date=dt.date(1995, 12, 30))
+        self.assertEqual(g.age_on(2026), 31)            # 31 on Feb 1, 2027
+        g.birth_date = dt.date(1996, 2, 2)
+        self.assertEqual(g.age_on(2026), 30)            # turns 31 the day after

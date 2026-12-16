@@ -26,7 +26,7 @@
   <p><b>How to read:</b> talent is in save-% points vs a league-average goalie. <b>+1.00</b> = one extra save per 100 shots (≈15 goals over a 1,500-shot season). <a href="{% url 'guide' %}">Full Guide →</a></p>
   <p>Data: <a href="https://moneypuck.com" rel="noopener">MoneyPuck</a> (expected goals, danger splits, rebounds) ·
     <a href="https://www.hockey-reference.com" rel="noopener">Hockey Reference</a> (traditional stats) · NHL.com (player bios and photos) ·
-    PuckPedia (cap hits, collected Dec 6, 2026){% if run %} · model updated {{ run.created|date:"M j, Y" }}, data through {{ run.last_season|season }}{% if in_progress %} (season in progress){% endif %}{% endif %}.</p>
+    cap hits from public contract reports (Dec 2026){% if run %} · model updated {{ run.created|date:"M j, Y" }}, data through {{ run.last_season|season }}{% if in_progress %} (season in progress){% endif %}{% endif %}.</p>
   <p>An independent portfolio project{% if site_author.name %} by <a href="{% url 'about' %}">{{ site_author.name }}</a>{% endif %}. Not affiliated with or endorsed by the NHL, its teams, or the data providers. Forecasts are estimates, not certainties.</p>
 </footer>
 {% block scripts %}{% endblock %}

@@ -10,13 +10,14 @@ are we, and what is his contract worth?*
 
 | Method | Typical miss (RMSE, save-% points) | Correlation with what happened |
 |---|---|---|
-| **This model** | **1.107** | **0.23** |
+| **This model** | **1.105** | **0.24** |
 | Marcel-style weighted average | 1.152 | 0.17 |
 | Everyone is average | 1.135 | 0.00 |
 | Career average | 1.428 | 0.18 |
 | Last season repeats | 1.757 | 0.02 |
 
-82% of real seasons landed inside the model's 80% range, so its uncertainty is honest.
+81% of real seasons (110 of 135) landed inside the model's 80% range, so its uncertainty is honest.
+Both fits pass the standard convergence checks (R-hat under 1.01, effective sample size over 400).
 
 | Goalie profile | Season simulator |
 |---|---|
@@ -46,16 +47,18 @@ goals[goalie, season, danger] ~ Poisson( xG × e^league[season,danger] × e^-tea
 talent[goalie, season] = baseline[goalie] + age_curve(age) + drift[goalie, season]
 baseline ~ Normal(b_height·height + b_draft·draft_slot, sigma_base)   # partial pooling
 drift    = AR(1): drift_t = rho·drift_(t-1) + Normal(0, sigma_drift)    # gaps in a career handled
-rebounds ~ NegBinomial( xRebounds × e^-rebound_skill[goalie] )          # separate rebound-control piece
+rebounds ~ NegBinomial( xRebounds × e^league_reb[season] × e^-rebound_skill[goalie] )   # separate rebound-control piece
 ```
 
-* Fit with NUTS MCMC (PyMC, using the nutpie sampler when installed). 4 chains × 1,000 draws.
+* Fit with NUTS MCMC (PyMC, using the nutpie sampler when installed): 4 chains × 4,000 draws after 2,000 warm-up
+  steps each (16,000 draws in total). Settings live in `GOALIE_MODEL`.
 * The AR(1) drift is written in closed form with a cumulative sum, so it's fast.
 * Forecasts roll every posterior draw forward (aging + future drift). The simulator adds team-effect
   uncertainty and Poisson goal luck.
-* Display unit: save-% points vs a league-average goalie (xG-weighted), so +1.0 = 1 extra save per 100 shots.
-* Replacement level = goalies outside each season's top 64 by games, last 3 full seasons.
-  Wins = goals / 6.
+* Display unit: save-% points vs a league-average goalie (the xG-weighted average talent of everyone who played),
+  scaled by the league's actual goals per shot. +1.0 = 1 extra save per 100 shots.
+* Replacement level = shot-weighted talent of goalies outside each season's top 64 by games played
+  (about two per team), over the last 3 full seasons. Wins = goals / 6.
 
 ## Data
 
@@ -65,9 +68,11 @@ rebounds ~ NegBinomial( xRebounds × e^-rebound_skill[goalie] )          # separ
 | Hockey Reference | GP, GS, W-L-OT, SV%, GAA, SO, quality starts, really bad starts, GSAA, GA%- | `fetch_data` (4 s between pages) |
 | NHL API | Birth date, height, draft slot, current team, headshot | `fetch_data` |
 | Evolving Hockey | GAR / GSAx (login required) | export a CSV, then `import_evolving_hockey` |
-| Contracts | Cap hits from PuckPedia, hand-collected Dec 6 2026 | `data/contracts.json` → `load_contracts` |
+| Contracts | Cap hits from public contract reports (PuckPedia, NHL.com), December 2026; spot-checked against team announcements | `data/contracts.json` → `load_contracts` |
 
 ## Run it
+
+Needs Python 3.13 (on a Mac use `python3`, on Windows `py`).
 
 ```bash
 pip install -r requirements.txt
@@ -112,4 +117,5 @@ goalies/templates, static/    pages + a tiny dependency-free SVG chart library
 ## Limits
 
 Regular season only; MoneyPuck's xG model is taken as given; team vs goalie separation is weaker for
-goalies who never changed teams; one shared age curve; contract value assumes fixed workloads.
+goalies who never changed teams; a goalie traded mid-season is credited to his last team for that season
+(MoneyPuck season totals); one shared age curve; contract value assumes fixed workloads.

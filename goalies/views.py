@@ -154,6 +154,12 @@ def _evidence(run):
         "hot_kept": float(hb.mean() / ha.mean()), "hot_worse": float((hb < ha).mean()),
         "hot_goals": float(ha.mean() * 15), "hot_next_goals": float(hb.mean() * 15),
     }
+    # luck alone: 95% range of save % for a perfectly average goalie over 1,500 shots, last full season
+    lg = GoalieSeason.objects.filter(season=last_full)
+    ga, sog = sum(x.ga for x in lg), sum(x.shots_on_goal for x in lg)
+    sv = 1 - ga / sog
+    sd = (sv * (1 - sv) / 1500) ** 0.5
+    out.update({"lg_sv": sv, "luck_lo": sv - 1.96 * sd, "luck_hi": sv + 1.96 * sd})
     cache.set(key, out, 3600)
     return out
 
@@ -171,8 +177,8 @@ def about(request):
     bt = ModelRun.objects.filter(label="backtest", is_current=True).first()
     return render(request, "goalies/about.html", {**_base_ctx(run), "author": settings.SITE_AUTHOR,
                                                   "bt": bt.backtest if bt else None, "first_season": run.league.get("first_season", settings.GOALIE_MODEL["first_season"]),
-                                                  "n_goalies": GoalieSeason.objects.values("goalie").distinct().count(),
-                                                  "n_seasons": f"{GoalieSeason.objects.count():,}"})
+                                                  "n_goalies": GoalieSeason.objects.filter(xga__gt=0).values("goalie").distinct().count(),
+                                                  "n_seasons": f"{GoalieSeason.objects.filter(xga__gt=0).count():,}"})
 
 
 def model_page(request):

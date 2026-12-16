@@ -68,7 +68,7 @@
   {% for p in summary.war.per_season %}<tr><td class="l">{{ p.season|season }}</td><td>{{ p.cap|money }}</td>
     <td class="{{ p.wins|tone }}">{{ p.wins|floatformat:1 }}</td><td class="mut">{{ p.lo|floatformat:1 }} to {{ p.hi|floatformat:1 }}</td></tr>{% endfor %}
   </table>
-  <p class="small mut">Assumes {{ contract.role_shots }} shots a season. Counts the full current season. Cap hits from PuckPedia (as of Dec 6, 2026).</p>
+  <p class="small mut">Assumes {{ contract.role_shots }} shots a season. Counts the full current season. Cap hits from public contract reports, as of December 2026.</p>
   {% endif %}
   {% if similar %}<h3>Similar Goalies Right Now (Talent & Age)</h3>
   <p>{% for s in similar %}<a href="{% url 'goalie' s.goalie_id %}">{{ s.goalie.name }}</a> <span class="mut small">({{ s.now_mean|signed }})</span>{% if not forloop.last %} · {% endif %}{% endfor %}</p>

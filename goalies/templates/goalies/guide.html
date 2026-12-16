@@ -27,7 +27,7 @@
      The model expects this, so it waits for a track record before rating anyone as elite.</p>
 
   <h3>Why are the ranges so wide?</h3>
-  <p>Because the honest answer is "we're not sure". Even a perfectly average goalie can post anything from about .900 to .920 over a season by luck alone. A wide range is the model telling you how much risk you're taking.</p>
+  <p>Because the honest answer is "we're not sure". Even a perfectly average goalie can post anything from about {{ ev.luck_lo|svpct }} to {{ ev.luck_hi|svpct }} over a 1,500-shot season by luck alone (league average in {{ ev.last|season }}: {{ ev.lg_sv|svpct }}). A wide range is the model telling you how much risk you're taking.</p>
 
   <h3>Why do almost all forecasts slope down?</h3>
   <p>Two reasons. Goalies peak around 27–28 and decline after their early 30s (<a href="#g-age">age curve</a>), and the further ahead you look, the more a goalie's rating drifts back toward average, since the future is less certain.</p>
@@ -48,7 +48,7 @@
   <p>No, regular season only.</p>
 
   <h3>Where does the data come from?</h3>
-  <p>Shot quality and goals: <a href="https://moneypuck.com" rel="noopener">MoneyPuck</a>. Wins, starts, GAA and quality starts: <a href="https://www.hockey-reference.com" rel="noopener">Hockey Reference</a>. Birth dates, height and draft position: NHL.com. Cap hits: PuckPedia, collected by hand on Dec 6, 2026, so they may be out of date. Data runs from 2008-09 to the current season.</p>
+  <p>Shot quality and goals: <a href="https://moneypuck.com" rel="noopener">MoneyPuck</a>. Wins, starts, GAA and quality starts: <a href="https://www.hockey-reference.com" rel="noopener">Hockey Reference</a>. Birth dates, height and draft position: NHL.com. Cap hits: public contract reports as of December 2026, so they may be out of date. Data runs from 2008-09 to the current season.</p>
 </section>
 
 <section class="card">
@@ -97,7 +97,7 @@
     <dd>Rebounds allowed compared with what's expected for his shots. +5% means about 5% fewer rebounds than expected.</dd>
 
     <dt id="g-repl">Replacement level</dt>
-    <dd>The level of a cheap goalie any team can get, like an AHL call-up. Measured from goalies outside each team's top two: currently <b>{{ repl|signed }}</b>.</dd>
+    <dd>The level of a cheap goalie any team can get, like an AHL call-up. Measured from goalies outside the top 64 in games played each season (about two per team), over the last three full seasons: currently <b>{{ repl|signed }}</b>.</dd>
 
     <dt id="g-pts">Save-% points</dt>
     <dd>This site's main unit. +1.00 means one extra save per 100 shots compared with a league-average goalie (e.g. .910 instead of .900).</dd>

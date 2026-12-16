@@ -22,5 +22,8 @@ class Command(BaseCommand):
         self.stdout.write("Fitting (this takes a few minutes) ...")
         D, idata = pipeline.fit_run(log=self.stdout.write, draws=draws, tune=tune, chains=chains)
         self.stdout.write(f"  sampled in {(time.time() - t) / 60:.1f} min")
-        pipeline.save_run(D, idata, log=self.stdout.write)
+        run = pipeline.save_run(D, idata, log=self.stdout.write)
+        if run.summary["max_rhat"] > 1.01 or run.summary["min_ess_bulk"] < 400:
+            self.stderr.write(self.style.ERROR(
+                "  WARNING: sampler did not converge (see diagnostics above). Rerun before publishing."))
         self.stdout.write(self.style.SUCCESS("done"))

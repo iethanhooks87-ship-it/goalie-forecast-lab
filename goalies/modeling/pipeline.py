@@ -20,15 +20,18 @@ def q(a, p):
 
 
 def league_rates(D):
-    """Per season: xG per shot on goal (r) and actual-goals / xG (f), across all goalies."""
+    """Per season, across all goalies:
+    r = actual goals per shot on goal (1 - league save %): what a league-average goalie allows,
+        and so the right scale for 'save-% points vs a league-average goalie';
+    f = actual goals / MoneyPuck xG (how far xG ran hot or cold that season)."""
     df = D.df
     g = df.groupby("season").agg(xga=("xga", "sum"), sog=("sog", "sum"), ga=("ga", "sum"))
-    r = (g["xga"] / g["sog"]).to_dict()
+    r = (g["ga"] / g["sog"]).to_dict()
     f = (g["ga"] / g["xga"]).to_dict()
     return r, f
 
 
-def fit_run(last_season=None, log=print, draws=None, tune=None, chains=None):
+def fit_run(last_season=None, log=print, draws=None, tune=None, chains=None, save_as="last_fit.nc"):
     last_season = last_season or current_season()
     seasons = GoalieSeason.objects.filter(season__gte=CFG["first_season"], season__lte=last_season)
     df = bayes.build_frame(seasons.select_related("goalie"), Goalie.objects.all())
@@ -36,7 +39,7 @@ def fit_run(last_season=None, log=print, draws=None, tune=None, chains=None):
     log(f"  {len(df)} goalie-seasons, {len(D.gids)} goalies, {len(D.teamseasons)} team-seasons, "
         f"{len(D.grid_g)} drift points")
     _, idata = bayes.fit(D, draws=draws or CFG["draws"], tune=tune or CFG["tune"],
-                         chains=chains or CFG["chains"])
+                         chains=chains or CFG["chains"], save_as=save_as)
     return D, idata
 
 

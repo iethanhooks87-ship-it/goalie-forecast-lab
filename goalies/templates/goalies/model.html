@@ -10,7 +10,7 @@
   <ol>
     <li><b>Start from shot quality.</b> MoneyPuck tells us how many goals an average goalie would allow on the exact shots a goalie faced (expected goals, split into low, medium and high danger). A goalie who allows fewer than that is doing something right.</li>
     <li><b>Treat goals as random.</b> Even a great goalie has bad stretches. The model counts goals with a <i>Poisson distribution</i>, the standard way to model counts of rare events. If a goalie "should" allow 50 goals, it's normal for him to allow anywhere from about 36 to 64 by pure chance.</li>
-    <li><b>Separate the goalie from his team.</b> Every team-season gets its own "defence effect". Because teams use 2–3 goalies and goalies change teams, the model can tell which part belongs to the team and which to the goalie.</li>
+    <li><b>Separate the goalie from his team.</b> Every team-season gets its own "defence effect". Because teams usually use 2–4 goalies a season and goalies change teams, the model can tell which part belongs to the team and which to the goalie.</li>
     <li><b>Pool information ("hierarchical").</b> Each goalie's baseline is pulled toward the league average. A goalie with 300 shots gets pulled a lot; one with 15,000 barely moves. The model learns <i>how much</i> to pull from the data itself. Height and draft slot slightly shift where a young goalie starts.</li>
     <li><b>Let talent drift and age.</b> One shared age curve for every goalie, plus a slow year-to-year wobble: this year's wobble = ρ × last year's + a bit of new noise. ρ (rho) near 1 means changes stick around.</li>
     <li><b>Forecast with uncertainty.</b> The model is fit with MCMC, which produces thousands of plausible versions of every goalie's talent. Every forecast and range on this site comes from rolling those forward: aging them, adding future drift, and (in the simulator) adding team and goal luck.</li>
@@ -29,7 +29,8 @@
   <li>For a goalie who has only ever played for one team, the split between him and his team leans on the model's assumptions.</li>
   <li>Regular season only. Playoffs, injuries and workload limits aren't modeled; contract value assumes a fixed number of shots per season.</li>
   <li>The age curve is the same for everyone, so individual aging differences show up only as drift.</li>
-  <li>Contract figures were collected by hand from PuckPedia on Dec 6, 2026 and may be out of date.</li>
+  <li>Contract figures come from public contract reports as of December 2026 and may be out of date.</li>
+  <li>When a goalie is traded mid-season, MoneyPuck's season totals list him under his last team, so that whole season counts toward the last team's defence effect (about 5% of all shots).</li>
 </ul></details>
 </div>
 
@@ -68,7 +69,7 @@
     {% with x=p.b_draft %}<tr><td class="l">Draft-slot effect</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">Per 1 standard deviation earlier pick</td></tr>{% endwith %}
     {% with x=p.sigma_reb %}<tr><td class="l">Rebound-control spread</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">How much goalies differ at limiting rebounds</td></tr>{% endwith %}
   </table></div>
-  <p class="small mut">Ranges are 89% credible intervals (the model is 89% sure the value is inside). Replacement level (the goalies outside each team's top two): <b>{{ repl|signed }}</b> save-% points.</p>
+  <p class="small mut">Ranges are 89% credible intervals (the model is 89% sure the value is inside). Replacement level (goalies outside the top 64 in games played each season, about two per team): <b>{{ repl|signed }}</b> save-% points.</p>
   <h3>Did the Sampler Work?</h3>
   <table class="t">
     <tr><td class="l">Largest R-hat (should be &lt; 1.01)</td><td class="{% if diag.max_rhat < 1.01 %}pos{% else %}neg{% endif %}">{{ diag.max_rhat|floatformat:3 }}</td></tr>
