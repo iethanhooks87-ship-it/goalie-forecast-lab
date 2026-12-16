@@ -1,6 +1,6 @@
 # Goalie Forecast Lab
 
-A Django platform that forecasts NHL goalie performance with a **Bayesian hierarchical model**.
+A Django platform that forecasts NHL goalie performance
 It answers the front-office question: *how good will this goalie be over the next few years, how sure
 are we, and what is his contract worth?*
 
@@ -22,7 +22,7 @@ are we, and what is his contract worth?*
 |---|---|
 | ![Goalie profile](docs/screenshots/goalie.png) | ![Season simulator](docs/screenshots/simulator.png) |
 
-**Built with:** Python, pandas, PyMC (Bayesian MCMC), ArviZ, Django, SQLite, vanilla JavaScript charts.
+**Built using:** Python, pandas, PyMC (Bayesian MCMC), ArviZ, Django, SQLite, vanilla JavaScript charts.
 
 ## What's inside
 
