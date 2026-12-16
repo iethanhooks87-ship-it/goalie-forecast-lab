@@ -163,8 +163,8 @@ if os.environ.get("DJANGO_HTTPS") == "1":   # set when the site is served over H
 
 # About page: fill these in. Blank links are hidden.
 SITE_AUTHOR = {
-    "name": "",          # e.g. "Jane Smith"
+    "name": "Ethan Hooks",
     "linkedin": "",      # full URL
-    "github": "",        # full URL to the repo or your profile
+    "github": "https://github.com/iethanhooks87-ship-it/goalie-forecast-lab",
     "email": "",         # optional; leave blank to hide
 }
