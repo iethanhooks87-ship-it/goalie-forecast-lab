@@ -19,14 +19,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
 import os
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-not-secret-change-me")
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+from django.core.management.utils import get_random_secret_key
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0']
+# Public-safe defaults: debug is OFF unless you set DJANGO_DEBUG=1 on your own computer.
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
+
+# Set DJANGO_SECRET_KEY when deploying. Without it a random key is made at start-up
+# (fine here: the public site has no logins or sessions to protect).
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or get_random_secret_key()
+
+# Comma-separated list of the domain names the site is served on, e.g. "goalies.example.com"
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
 
 # Application definition
@@ -43,6 +48,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",   # serves CSS/JS when debug is off
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -141,3 +147,16 @@ GOALIE_MODEL = {
     "goals_per_win": 6.0,          # standard hockey-analytics conversion
     "league_min_salary_m": 0.85,   # assumed 2026-27 league minimum
 }
+
+# ---- Static files and production security ----
+WHITENOISE_USE_FINDERS = True          # serve app static files without a collectstatic step
+STATIC_ROOT = BASE_DIR / "staticfiles"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+if os.environ.get("DJANGO_HTTPS") == "1":   # set when the site is served over HTTPS
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

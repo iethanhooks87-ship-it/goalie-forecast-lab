@@ -1,4 +1,6 @@
-from django.db.models import Prefetch
+import numpy as np
+from django.conf import settings
+from django.core.cache import cache
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
 
@@ -10,7 +12,7 @@ from .modeling import simulate
 def _run(request=None):
     run = ModelRun.current()
     if run is None:
-        raise Http404("No model run yet. Run `python manage.py fit_model` first.")
+        raise Http404("Forecasts are being updated. Please check back soon.")
     return run
 
 
@@ -43,7 +45,8 @@ def leaderboard(request):
             "cpw": round(s.war["cost_per_win"], 1) if s.war and s.war.get("cost_per_win") else None,
             "active_now": s.last_season == cur,
         })
-    return render(request, "goalies/leaderboard.html", {**_base_ctx(run), "rows": data})
+    return render(request, "goalies/leaderboard.html", {**_base_ctx(run), "rows": data,
+                                                         "n_contracts": sum(1 for r in data if r["cap"] is not None)})
 
 
 def goalie_detail(request, nhl_id):
@@ -91,7 +94,7 @@ def goalie_detail(request, nhl_id):
     nxt = next((e for e in est if e.season == cur + 1), None)
     ctx = {**_base_ctx(run), "g": g, "age": g.age_on(cur), "table": table, "summary": summary,
            "contract": contract, "similar": similar, "forecasts": fc, "now": now, "nxt": nxt,
-           "chart": {"past": chart_past, "fc": chart_fc, "name": g.name}, "has_eh": bool(eh),
+           "chart": {"past": chart_past, "fc": chart_fc, "name": g.name}, "has_eh": bool(eh) and settings.DEBUG,
            "teams": simulate.team_context_choices(run)}
     return render(request, "goalies/goalie_detail.html", ctx)
 
@@ -125,6 +128,42 @@ def teams(request):
     latest = sorted([e for e in eff if e["season"] == s], key=lambda e: -e["mean"])
     return render(request, "goalies/teams.html", {**_base_ctx(run), "effects": eff, "latest": latest,
                                                    "latest_label": season_label(s)})
+
+
+def _evidence(run):
+    """Facts quoted on the Q&A page, computed from the data so they stay true after every refit."""
+    key = f"evidence-{run.pk}"
+    out = cache.get(key)
+    if out:
+        return out
+    f = run.league["goals_per_xg_by_season"]
+    last_full = run.league["last_full_season"]
+    rows = {}
+    for x in GoalieSeason.objects.filter(season__lte=last_full, shots_on_goal__gte=1000):
+        rows[(x.goalie_id, x.season)] = 100 * (x.xga * f[str(x.season)] - x.ga) / x.shots_on_goal
+    pairs = [(v, rows[(g, s + 1)]) for (g, s), v in rows.items() if (g, s + 1) in rows]
+    a = np.array([p[0] for p in pairs])
+    b = np.array([p[1] for p in pairs])
+    hot = [(x, y) for x, y in pairs if x >= 1.0]
+    ha = np.array([h[0] for h in hot])
+    hb = np.array([h[1] for h in hot])
+    out = {
+        "first": min(s for _, s in rows), "last": last_full,
+        "n_pairs": len(pairs), "corr": float(np.corrcoef(a, b)[0, 1]),
+        "n_hot": len(hot), "hot_avg": float(ha.mean()), "hot_next": float(hb.mean()),
+        "hot_kept": float(hb.mean() / ha.mean()), "hot_worse": float((hb < ha).mean()),
+        "hot_goals": float(ha.mean() * 15), "hot_next_goals": float(hb.mean() * 15),
+    }
+    cache.set(key, out, 3600)
+    return out
+
+
+def guide(request):
+    run = _run()
+    bt = ModelRun.objects.filter(label="backtest", is_current=True).first()
+    return render(request, "goalies/guide.html", {**_base_ctx(run), "ev": _evidence(run),
+                                                   "bt": bt.backtest if bt else None,
+                                                   "repl": run.league.get("replacement_pts")})
 
 
 def model_page(request):

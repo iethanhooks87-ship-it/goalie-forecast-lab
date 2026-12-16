@@ -2,7 +2,7 @@
 {% block title %}{{ g.name }} · Goalie Forecast Lab{% endblock %}
 {% block content %}
 <div class="head">
-  {% if g.headshot %}<img src="{{ g.headshot }}" alt="" onerror="this.style.display='none'">{% endif %}
+  {% if g.headshot %}<img src="{{ g.headshot }}" alt="{{ g.name }}" onerror="this.style.display='none'">{% endif %}
   <div>
     <h1>{{ g.name }}</h1>
     <p class="sub" style="margin:0">
@@ -16,19 +16,20 @@
 
 <div class="kpis" style="margin-top:14px">
   {% if now %}<div class="kpi"><b class="{{ now.mean|tone }}">{{ now.mean|signed }}</b>
-    <span>Talent now ({{ cur_label }}{% if now.kind == 'forecast' %}, no games yet{% endif %}) · 80%: {{ now.lo80|signed }} to {{ now.hi80|signed }}</span></div>{% endif %}
+    <span>Talent now<a class="help" href="/guide/#g-talent" aria-label="What is this?">?</a> ({{ cur_label }}{% if now.kind == 'forecast' %}, no games yet{% endif %}) · 80%: {{ now.lo80|signed }} to {{ now.hi80|signed }}</span></div>{% endif %}
   {% if nxt %}<div class="kpi"><b class="{{ nxt.mean|tone }}">{{ nxt.mean|signed }}</b>
-    <span>Forecast {{ next_label }} · 80%: {{ nxt.lo80|signed }} to {{ nxt.hi80|signed }}</span></div>
+    <span>Forecast<a class="help" href="/guide/#g-forecast" aria-label="What is this?">?</a> {{ next_label }} · 80%<a class="help" href="/guide/#g-range" aria-label="What is this?">?</a>: {{ nxt.lo80|signed }} to {{ nxt.hi80|signed }}</span></div>
   <div class="kpi"><b>{{ nxt.p_above_avg|pct }}</b><span>Chance he's an above-average goalie in {{ next_label }}</span></div>
   <div class="kpi"><b>{{ nxt.p_elite|pct }}</b><span>Chance he's elite (+0.5 or better) in {{ next_label }}</span></div>{% endif %}
   {% if summary.war %}<div class="kpi"><b class="{{ summary.war.wins|tone }}">{{ summary.war.wins|floatformat:1 }} wins</b>
-    <span>Above replacement over {{ summary.war.seasons }} contract season{{ summary.war.seasons|pluralize }} (80%: {{ summary.war.lo|floatformat:1 }} to {{ summary.war.hi|floatformat:1 }})</span></div>
+    <span>Above replacement<a class="help" href="/guide/#g-war" aria-label="What is this?">?</a> over {{ summary.war.seasons }} contract season{{ summary.war.seasons|pluralize }} (80%: {{ summary.war.lo|floatformat:1 }} to {{ summary.war.hi|floatformat:1 }})</span></div>
   <div class="kpi"><b>{% if summary.war.cost_per_win %}${{ summary.war.cost_per_win|floatformat:1 }}M{% else %}n/a{% endif %}</b>
-    <span>Cap $ above league minimum per win above replacement{% if not summary.war.cost_per_win %} (value near replacement){% endif %}</span></div>{% endif %}
+    <span>Cost per win<a class="help" href="/guide/#g-cpw" aria-label="What is this?">?</a>: cap $ above league minimum per win above replacement{% if not summary.war.cost_per_win %} (value near replacement){% endif %}</span></div>{% endif %}
 </div>
 
 <section class="card">
   <h2>Talent over time and forecast</h2>
+  <p class="small mut" style="margin-top:0">Dots = what actually happened each season. Blue line = what the model thinks his real skill was. Red dashed line = forecast. Above 0 = better than a league-average goalie.<a class="help" href="/guide/#g-pts" aria-label="What is this?">?</a></p>
   <svg id="ch"></svg>
   <div class="legend"><span>● actual season vs league average (bigger dot = more shots; luck included)</span>
     <span style="color:var(--blue)">━ estimated true talent</span><span style="color:var(--red)">┅ forecast</span>
@@ -38,7 +39,7 @@
 <div class="grid2">
 <section class="card">
   <h2>Season outlook</h2>
-  <p class="small mut" style="margin-top:0">Simulates a whole season from the forecast, adding normal luck (random goals and an uncertain team effect).</p>
+  <p class="small mut" style="margin-top:0">Plays out the season thousands of times on a computer, adding normal luck. Each bar = how many of those pretend seasons ended at that number of goals saved. Green = better than average, red = worse.</p>
   <div class="controls">
     <div><label for="os">Season</label><select id="os">{% for f in forecasts %}<option value="{{ f.season }}">{{ f.season|season }}</option>{% endfor %}</select></div>
     <div><label for="sh">Shots faced: <span id="shv">1500</span></label><input id="sh" type="range" min="200" max="2200" step="50" value="{{ contract.role_shots|default:1500 }}"></div>
@@ -53,21 +54,21 @@
   <h2>Skill profile</h2>
   {% if summary %}
   <table class="t">
-    <tr><td class="l">Rebound control (rebounds vs expected)</td><td class="{{ summary.rebound_effect|tone }}">{{ summary.rebound_effect|signed:1 }}%</td>
+    <tr><td class="l">Rebound control (rebounds vs expected)<a class="help" href="/guide/#g-reb" aria-label="What is this?">?</a></td><td class="{{ summary.rebound_effect|tone }}">{{ summary.rebound_effect|signed:1 }}%</td>
       <td class="mut small">80%: {{ summary.rebound_lo80|signed:1 }} to {{ summary.rebound_hi80|signed:1 }}</td></tr>
-    <tr><td class="l">Low-danger shots (vs his overall level)</td><td class="{{ summary.danger_tilt.low|tone }}">{{ summary.danger_tilt.low|signed:1 }}%</td><td class="mut small" rowspan="3">% fewer goals than his overall level predicts; shrunk hard toward 0, so small numbers are normal</td></tr>
+    <tr><td class="l">Low-danger shots (vs his overall level)<a class="help" href="/guide/#g-tilt" aria-label="What is this?">?</a></td><td class="{{ summary.danger_tilt.low|tone }}">{{ summary.danger_tilt.low|signed:1 }}%</td><td class="mut small" rowspan="3">Is he better on easy or hard shots than his overall level? + = fewer goals than expected. Most goalies are near 0.</td></tr>
     <tr><td class="l">Medium-danger shots</td><td class="{{ summary.danger_tilt.med|tone }}">{{ summary.danger_tilt.med|signed:1 }}%</td></tr>
     <tr><td class="l">High-danger shots</td><td class="{{ summary.danger_tilt.high|tone }}">{{ summary.danger_tilt.high|signed:1 }}%</td></tr>
-    <tr><td class="l">Career goals saved above expected</td><td class="{{ summary.career_gsax|tone }}">{{ summary.career_gsax|signed:1 }}</td><td class="mut small">on {{ summary.career_shots }} shots (raw MoneyPuck)</td></tr>
+    <tr><td class="l">Career goals saved above expected<a class="help" href="/guide/#g-gsax" aria-label="What is this?">?</a></td><td class="{{ summary.career_gsax|tone }}">{{ summary.career_gsax|signed:1 }}</td><td class="mut small">on {{ summary.career_shots }} shots (raw MoneyPuck)</td></tr>
   </table>
   {% endif %}
   {% if summary.war.per_season %}
   <h3>Contract value by season</h3>
-  <table class="t"><thead><tr><th class="l">Season</th><th>Cap hit</th><th>Wins above repl.</th><th>80% range</th></tr></thead>
+  <table class="t"><thead><tr><th class="l">Season</th><th>Cap hit</th><th>Wins above repl.<a class="help" href="/guide/#g-war" aria-label="What is this?">?</a></th><th>80% range</th></tr></thead>
   {% for p in summary.war.per_season %}<tr><td class="l">{{ p.season|season }}</td><td>{{ p.cap|money }}</td>
     <td class="{{ p.wins|tone }}">{{ p.wins|floatformat:1 }}</td><td class="mut">{{ p.lo|floatformat:1 }} to {{ p.hi|floatformat:1 }}</td></tr>{% endfor %}
   </table>
-  <p class="small mut">Assumes {{ contract.role_shots }} shots a season. Counts the full current season.</p>
+  <p class="small mut">Assumes {{ contract.role_shots }} shots a season. Counts the full current season. Cap hits from PuckPedia (as of Dec 6, 2026).</p>
   {% endif %}
   {% if similar %}<h3>Similar goalies right now (talent & age)</h3>
   <p>{% for s in similar %}<a href="{% url 'goalie' s.goalie_id %}">{{ s.goalie.name }}</a> <span class="mut small">({{ s.now_mean|signed }})</span>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
@@ -77,6 +78,7 @@
 
 <section class="card">
   <h2>Season by season</h2>
+  <p class="swipe small mut">Swipe the table sideways to see the numbers →</p>
   <div class="scroll"><table class="t">
     <thead><tr><th class="l">Season</th><th class="l">Team</th><th>GP</th><th>GS</th><th>W-L-OT</th><th>SV%</th><th>GAA</th><th>QS%</th><th>SO</th>
       <th title="Hockey Reference goals saved above average">GSAA</th>

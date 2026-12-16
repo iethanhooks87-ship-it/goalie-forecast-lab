@@ -1,0 +1,118 @@
+{% extends "goalies/base.html" %}{% load gfmt %}
+{% block title %}Q&amp;A and glossary · Goalie Forecast Lab{% endblock %}
+{% block content %}
+<h1>Q&amp;A and glossary</h1>
+<p class="sub">Everything you need to read this site, in plain language. New here? Start with the first box.</p>
+
+<section class="card">
+  <h2>Start here: how to read the numbers</h2>
+  <div class="kpis">
+    <div class="kpi"><b class="pos">+0.50</b><span><b>Plus = better</b> than a league-average goalie. This one stops half an extra shot out of every 100.</span></div>
+    <div class="kpi"><b>0.00</b><span><b>Zero = exactly average.</b> Most NHL goalies sit fairly close to here.</span></div>
+    <div class="kpi"><b class="neg">−0.50</b><span><b>Minus = worse</b> than average. He lets in half an extra goal per 100 shots.</span></div>
+    <div class="kpi"><b>+0.1 to +0.9</b><span><b>The range:</b> the model is 80% sure his real level is inside it. Wide range = less certain.</span></div>
+  </div>
+  <p class="small mut" style="margin-bottom:0">Why small numbers matter: a starter faces about 1,500 shots a season, so +1.00 ≈ 15 extra saves ≈ 2.5 extra wins.</p>
+</section>
+
+<section class="card">
+  <h2>Common questions</h2>
+
+  <h3>Why not just rank goalies by save %?</h3>
+  <p>Because one season of save % is mostly luck. In the data ({{ ev.first|season }} to {{ ev.last|season }}, goalies facing 1,000+ shots in back-to-back seasons), one season's results barely predicted the next: a correlation of <b>{{ ev.corr|floatformat:2 }}</b>, where 0 means no link and 1 means a perfect one.
+     And save % ignores how hard the shots were. This site judges goalies against <a href="#g-xg">expected goals</a> and looks at their whole career.</p>
+
+  <h3>A goalie had a great season. Why isn't he ranked higher?</h3>
+  <p>Great seasons usually don't repeat. Of the <b>{{ ev.n_hot }}</b> seasons where a goalie played at +1.00 or better, the next season averaged <b>{{ ev.hot_next|signed }}</b> instead of {{ ev.hot_avg|signed }}: they kept only about <b>{{ ev.hot_kept|pct }}</b> of it, and <b>{{ ev.hot_worse|pct }}</b> got worse.
+     The model expects this, so it waits for a track record before rating anyone as elite.</p>
+
+  <h3>Why are the ranges so wide?</h3>
+  <p>Because the honest answer is "we're not sure". Even a perfectly average goalie can post anything from about .900 to .920 over a season by luck alone. A wide range is the model telling you how much risk you're taking.</p>
+
+  <h3>Why do almost all forecasts slope down?</h3>
+  <p>Two reasons. Goalies peak around 27–28 and decline after their early 30s (<a href="#g-age">age curve</a>), and the further ahead you look, the more a goalie's rating drifts back toward average, since the future is less certain.</p>
+
+  <h3>What does the grey "idle" tag mean?</h3>
+  <p>He played last season but hasn't played yet this season (injured, in the minors, or not on a team). He still gets a forecast.</p>
+
+  <h3>Is this a recommendation to sign or trade someone?</h3>
+  <p>No. It measures one thing well, which is how good a goalie is likely to be. Real decisions also depend on health, fit, the cap, trade cost and scouting. Treat it as one strong input, not the final answer.</p>
+
+  <h3>How accurate is it?</h3>
+  {% if bt %}<p>The model was tested on seasons it had never seen (a <a href="#g-backtest">backtest</a>): it learned from seasons up to {{ bt.train_through|season }} and forecast {{ bt.test_label }}.
+     Its typical miss was <b>{% for m in bt.methods %}{% if forloop.first %}{{ m.rmse|floatformat:2 }}{% endif %}{% endfor %}</b> save-% points, better than every simple method it was compared with, and <b>{{ bt.coverage80|pct }}</b> of real seasons landed inside its 80% ranges (ideal: 80%).
+     It's best at avoiding big overreactions; no method can predict a single season closely. <a href="{% url 'model' %}">Full results →</a></p>
+  {% else %}<p>See the <a href="{% url 'model' %}">methodology page</a>.</p>{% endif %}
+
+  <h3>Does it include the playoffs?</h3>
+  <p>No, regular season only.</p>
+
+  <h3>Where does the data come from?</h3>
+  <p>Shot quality and goals: <a href="https://moneypuck.com" rel="noopener">MoneyPuck</a>. Wins, starts, GAA and quality starts: <a href="https://www.hockey-reference.com" rel="noopener">Hockey Reference</a>. Birth dates, height and draft position: NHL.com. Cap hits: PuckPedia, collected by hand on Dec 6, 2026, so they may be out of date. Data runs from 2008-09 to the current season.</p>
+</section>
+
+<section class="card">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <dt id="g-range">80% range</dt>
+    <dd>The model is 80% sure the real value is inside this range. Shown as shaded bands on charts and thin bars on the leaderboard.</dd>
+
+    <dt id="g-age">Age curve</dt>
+    <dd>How goalies typically improve and decline with age, learned from every goalie since 2008. Peak: about 27–28.</dd>
+
+    <dt id="g-backtest">Backtest</dt>
+    <dd>Hiding past seasons from the model, asking it to forecast them, then checking against what really happened. The honest way to test a forecast.</dd>
+
+    <dt id="g-bayes">Bayesian</dt>
+    <dd>Start with a sensible belief (most goalies are near average), then update it as evidence comes in. More games means more updating.</dd>
+
+    <dt id="g-cpw">Cost per win</dt>
+    <dd>Cap dollars above the league minimum, divided by <a href="#g-war">wins above replacement</a>. Lower means better value. It gets huge when a goalie's forecast wins are close to zero.</dd>
+
+    <dt id="g-danger">Danger levels</dt>
+    <dd>MoneyPuck sorts shots into low danger (e.g. point shots), medium danger (e.g. from the faceoff circle) and high danger (e.g. rebounds and shots from the crease).</dd>
+
+    <dt id="g-tilt">Danger tilt</dt>
+    <dd>Whether a goalie is relatively better on high- or low-danger shots compared with his overall level. The model is very cautious here, so most numbers are small.</dd>
+
+    <dt id="g-xg">Expected goals (xG)</dt>
+    <dd>How many goals an average goalie would allow on the exact shots a goalie faced. Every shot gets a chance of going in (based on distance, angle, rebound and more), and those chances are added up.</dd>
+
+    <dt id="g-forecast">Forecast</dt>
+    <dd>The model's estimate of a goalie's talent in a future season, including aging and the chance he changes.</dd>
+
+    <dt id="g-gsaa">GSAA (goals saved above average)</dt>
+    <dd>Hockey Reference's stat: goals saved compared with a league-average save %. It doesn't adjust for shot difficulty.</dd>
+
+    <dt id="g-gsax">GSAx (goals saved above expected)</dt>
+    <dd>Expected goals minus goals actually allowed. +10 means he stopped 10 more goals than an average goalie would have on the same shots.</dd>
+
+    <dt id="g-pool">Hierarchical (partial pooling)</dt>
+    <dd>Each goalie is treated as part of the league. Goalies with little data are pulled toward the league average; goalies with long careers stand on their own numbers.</dd>
+
+    <dt id="g-qs">Quality start (QS%)</dt>
+    <dd>A Hockey Reference stat: the share of a goalie's starts with a solid save %. A quick, traditional measure of consistency.</dd>
+
+    <dt id="g-reb">Rebound control</dt>
+    <dd>Rebounds allowed compared with what's expected for his shots. +5% means about 5% fewer rebounds than expected.</dd>
+
+    <dt id="g-repl">Replacement level</dt>
+    <dd>The level of a cheap goalie any team can get, like an AHL call-up. Measured from goalies outside each team's top two: currently <b>{{ repl|signed }}</b>.</dd>
+
+    <dt id="g-pts">Save-% points</dt>
+    <dd>This site's main unit. +1.00 means one extra save per 100 shots compared with a league-average goalie (e.g. .910 instead of .900).</dd>
+
+    <dt id="g-sv">Save % (SV%)</dt>
+    <dd>Saves divided by shots on goal. Easy to read, but mixes skill with luck and shot difficulty.</dd>
+
+    <dt id="g-team">Team defence effect</dt>
+    <dd>How much a team's defence helps (+) or hurts (−) its goalies beyond what expected goals capture: screens, passes before the shot, rebound coverage.</dd>
+
+    <dt id="g-talent">Talent (true talent)</dt>
+    <dd>The model's estimate of how good a goalie really is, with luck and his team's defence taken out. Different from his actual results, which include luck.</dd>
+
+    <dt id="g-war">Wins above replacement (WAR)</dt>
+    <dd>How many more games a team wins with this goalie than with a replacement-level goalie. Uses about 6 goals = 1 win.</dd>
+  </dl>
+</section>
+{% endblock %}

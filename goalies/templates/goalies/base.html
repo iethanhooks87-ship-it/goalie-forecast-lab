@@ -1,6 +1,7 @@
 {% load static gfmt %}<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="NHL goalie talent estimates and five-year forecasts from a Bayesian hierarchical model.">
 <title>{% block title %}Goalie Forecast Lab{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'goalies/site.css' %}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥅</text></svg>">
@@ -14,15 +15,18 @@
     <a href="{% url 'compare' %}" class="{% if u == 'compare' %}on{% endif %}">Compare</a>
     <a href="{% url 'simulator' %}" class="{% if u == 'simulator' %}on{% endif %}">Season simulator</a>
     <a href="{% url 'teams' %}" class="{% if u == 'teams' %}on{% endif %}">Team defence</a>
-    <a href="{% url 'model' %}" class="{% if u == 'model' %}on{% endif %}">How the model works</a>
+    <a href="{% url 'model' %}" class="{% if u == 'model' %}on{% endif %}">Methodology</a>
+    <a href="{% url 'guide' %}" class="{% if u == 'guide' %}on{% endif %}">Q&amp;A / glossary</a>
     {% endwith %}
   </nav>
 </div></header>
 <main>{% block content %}{% endblock %}</main>
 <footer>
-  Data: MoneyPuck (expected goals, danger splits, rebounds), Hockey Reference (traditional stats), NHL API (bios){% if run %}; model run {{ run.created|date:"M j, Y" }}, data through {{ run.last_season|season }}{% if in_progress %} (in progress){% endif %}{% endif %}.
-  Talent is in <b>save-% points vs. a league-average goalie</b>: +1.0 = one extra save per 100 shots (≈15 goals over a 1,500-shot season).
-  Personal portfolio project.
+  <p><b>How to read:</b> talent is in save-% points vs a league-average goalie. <b>+1.00</b> = one extra save per 100 shots (≈15 goals over a 1,500-shot season). <a href="{% url 'guide' %}">Full guide →</a></p>
+  <p>Data: <a href="https://moneypuck.com" rel="noopener">MoneyPuck</a> (expected goals, danger splits, rebounds) ·
+    <a href="https://www.hockey-reference.com" rel="noopener">Hockey Reference</a> (traditional stats) · NHL.com (player bios and photos) ·
+    PuckPedia (cap hits, collected Dec 6, 2026){% if run %} · model updated {{ run.created|date:"M j, Y" }}, data through {{ run.last_season|season }}{% if in_progress %} (season in progress){% endif %}{% endif %}.</p>
+  <p>An independent portfolio project. Not affiliated with or endorsed by the NHL, its teams, or the data providers. Forecasts are estimates, not certainties.</p>
 </footer>
 {% block scripts %}{% endblock %}
 </body></html>

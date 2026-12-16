@@ -3,6 +3,7 @@
 {% block content %}
 <h1>Season simulator</h1>
 <p class="sub">A front-office "what if": put any goalie in front of any team's defence, set his workload, and see the range of seasons the model expects, luck included.</p>
+<p class="small mut">How to read: the bars show thousands of pretend seasons. Tall bars = the most likely results. A wide spread means a lot of luck is possible, even for the same goalie. <a href="/guide/#g-gsax">What does "goals saved" mean?</a></p>
 <div class="card">
   <div class="controls">
     <div><label for="g">Goalie</label><select id="g">{% for id, n in choices %}<option value="{{ id }}" {% if preset == id|stringformat:"d" %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>

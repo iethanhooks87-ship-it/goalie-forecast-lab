@@ -12,11 +12,12 @@ save-% points, history + forecast bands, contract wins above replacement) as a f
 | Page | What it does |
 |---|---|
 | **Leaderboard** | Every recent goalie: talent now, next-season forecast with 80% range, career GSAx, rebound control, cap hit, contract WAR, $ per win. Search, filter, sort, tick goalies to compare. |
-| **Goalie profile** | Talent history and 5-year forecast chart, probability of being above average or elite, interactive season outlook (shots slider + "put him on team X"), skill profile (danger tilt, rebound control), contract value by season, similar goalies, full season table (Hockey Reference + MoneyPuck, plus Evolving Hockey if imported). |
+| **Goalie profile** | Talent history and 5-year forecast chart, probability of being above average or elite, interactive season outlook (shots slider + "put him on team X"), skill profile (danger tilt, rebound control), contract value by season, similar goalies, full season table (Hockey Reference + MoneyPuck, plus Evolving Hockey GAR in local/debug mode only). |
 | **Compare** | Overlay up to 6 goalies; head-to-head odds (true talent, and a real season with luck). |
 | **Season simulator** | 4,000 simulated seasons for any goalie, workload and team defence. |
 | **Team defence** | Each team-season's effect on its goalies beyond expected goals. |
-| **How the model works** | Plain-language explanation, learned parameters, age curve, sampler diagnostics, out-of-sample backtest vs simple baselines. |
+| **Methodology** | Plain-language explanation, age curve, limits, out-of-sample backtest vs simple baselines; equation, learned parameters and sampler checks in a collapsed "Technical details" box. |
+| **Q&A / glossary** | How to read the numbers, common questions (answered with live figures from the data) and a glossary. The "?" links across the site jump here. |
 
 JSON endpoints: `/api/goalie/<id>/`, `/api/outlook/?g=&season=&shots=&team_pts=`, `/api/h2h/?a=&b=&season=&shots=`.
 
@@ -57,8 +58,21 @@ python manage.py fetch_data          # ~3 min first time (Hockey Reference is ra
 python manage.py load_contracts
 python manage.py fit_model           # MCMC
 python manage.py backtest            # optional: out-of-sample check shown on the model page
-python manage.py runserver
+DJANGO_DEBUG=1 python manage.py runserver   # local: debug mode, /admin/ and imported EH data on
 ```
+
+Without `DJANGO_DEBUG=1` the site runs in public mode (debug off, no `/admin/`, Evolving Hockey column hidden).
+On Windows PowerShell use `$env:DJANGO_DEBUG="1"` before `py manage.py runserver`.
+
+### Public deploy settings
+
+| Variable | Purpose |
+|---|---|
+| `DJANGO_SECRET_KEY` | Required in production (a random one is generated per start otherwise, which logs everyone out on restart). |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated domain names, e.g. `goalies.example.com`. |
+| `DJANGO_HTTPS=1` | Turns on HTTPS redirect, secure cookies and HSTS. Only once the site is served over HTTPS. |
+
+Run `python manage.py collectstatic` once; WhiteNoise serves the CSS/JS. `python manage.py check --deploy` should show only the two optional HSTS warnings (subdomains, preload).
 
 Weekly in-season update: `python manage.py fetch_data --refresh-current && python manage.py fit_model`.
 

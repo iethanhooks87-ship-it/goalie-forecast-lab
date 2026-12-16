@@ -9,6 +9,7 @@ urlpatterns = [
     path("simulator/", views.simulator, name="simulator"),
     path("teams/", views.teams, name="teams"),
     path("model/", views.model_page, name="model"),
+    path("guide/", views.guide, name="guide"),
     path("api/goalie/<int:nhl_id>/", views.api_goalie, name="api_goalie"),
     path("api/outlook/", views.api_outlook, name="api_outlook"),
     path("api/h2h/", views.api_h2h, name="api_h2h"),

@@ -6,3 +6,4 @@ data/model/
 data/*.log
 data/evolving_hockey/*.csv
 .env
+staticfiles/
