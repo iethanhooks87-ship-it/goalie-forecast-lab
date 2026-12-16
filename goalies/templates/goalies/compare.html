@@ -1,14 +1,14 @@
 {% extends "goalies/base.html" %}
 {% block title %}Compare · Goalie Forecast Lab{% endblock %}
 {% block content %}
-<h1>Compare goalies</h1>
+<h1>Compare Goalies</h1>
 <p class="sub">Overlay talent histories and forecasts (up to 6), then check who's more likely to be better.</p>
 <p class="small mut">How to read: each colour is one goalie. The solid part of a line is his past talent, the dashed part is the forecast, and the shaded area is the 80% range. Where two shaded areas overlap a lot, the model can't really tell them apart. <a href="/guide/#g-range">What's an 80% range?</a></p>
 <div class="card">
   <div class="controls">
-    <div><label for="pick">Add a goalie</label>
+    <div><label for="pick">Add a Goalie</label>
       <select id="pick"><option value="">Choose…</option>{% for id, n in choices %}<option value="{{ id }}">{{ n }}</option>{% endfor %}</select></div>
-    <div><label for="from">Show from</label><select id="from"><option value="2008">2008-09</option><option value="2015">2015-16</option><option value="2019" selected>2019-20</option><option value="2022">2022-23</option></select></div>
+    <div><label for="from">Show From</label><select id="from"><option value="2008">2008-09</option><option value="2015">2015-16</option><option value="2019" selected>2019-20</option><option value="2022">2022-23</option></select></div>
   </div>
   <div class="chips" id="chips"></div>
 </div>
@@ -16,12 +16,12 @@
   <div class="legend">Solid = estimated talent (seasons played) · dashed = forecast · shaded = 80% range</div></section>
 
 <section class="card">
-  <h2>Head to head</h2>
+  <h2>Head to Head</h2>
   <div class="controls">
     <div><label for="ha">Goalie A</label><select id="ha"></select></div>
     <div><label for="hb">Goalie B</label><select id="hb"></select></div>
     <div><label for="hs">Season</label><select id="hs">{% for v, l in seasons %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
-    <div><label for="hsh">Shots each: <span id="hshv">1500</span></label><input id="hsh" type="range" min="300" max="2200" step="50" value="1500"></div>
+    <div><label for="hsh">Shots Each: <span id="hshv">1500</span></label><input id="hsh" type="range" min="300" max="2200" step="50" value="1500"></div>
   </div>
   <div id="hout" class="kpis" style="margin-top:12px"></div>
 </section>
@@ -50,7 +50,7 @@ async function draw() {
   });
   const svg = document.getElementById("ch");
   if (!series.length) { svg.innerHTML = ""; return; }
-  GC.bandChart(svg, series, {ylabel: "save-% points vs league-average goalie", xfmt: x => "'" + String(x).slice(2), hover: x => {
+  GC.bandChart(svg, series, {ylabel: "Save-% points vs league-average goalie", xfmt: x => "'" + String(x).slice(2), hover: x => {
     const lines = data.map((d, i) => { const e = d.estimates.find(e => e.season === x);
       return e ? `<span style="color:${GC.PALETTE[i]}">●</span> ${d.name}: ${f(e.mean)} <span class="mut">(${f(e.lo80)} to ${f(e.hi80)})</span>` : null; }).filter(Boolean);
     return lines.length ? `<b>${lab(x)}</b><br>` + lines.join("<br>") : null; }});
@@ -68,10 +68,10 @@ async function h2h() {
   const r = await fetch(`/api/h2h/?a=${a}&b=${b}&season=${document.getElementById("hs").value}&shots=${document.getElementById("hsh").value}`);
   if (!r.ok) { out.innerHTML = "<p class='mut'>No forecast for one of them in that season.</p>"; return; }
   const d = await r.json(), k = (x, s) => `<div class="kpi"><b>${x}</b><span>${s}</span></div>`;
-  out.innerHTML = k(Math.round(100 * d.p_talent) + "%", `chance ${NAMES[a]} has more true talent`) +
-    k(Math.round(100 * d.p_season) + "%", `chance ${NAMES[a]} allows fewer goals over the season (luck included)`) +
+  out.innerHTML = k(Math.round(100 * d.p_talent) + "%", `Chance ${NAMES[a]} has more true talent`) +
+    k(Math.round(100 * d.p_season) + "%", `Chance ${NAMES[a]} allows fewer goals over the season (luck included)`) +
     k(f(d.goals_diff.mean, 1), `goals ${NAMES[a]} saves vs ${NAMES[b]} (80%: ${f(d.goals_diff.lo, 0)} to ${f(d.goals_diff.hi, 0)})`) +
-    k(f(d.talent_diff.mean), `talent gap in save-% points (80%: ${f(d.talent_diff.lo)} to ${f(d.talent_diff.hi)})`);
+    k(f(d.talent_diff.mean), `Talent gap in save-% points (80%: ${f(d.talent_diff.lo)} to ${f(d.talent_diff.hi)})`);
 }
 function sync() { history.replaceState(null, "", "?ids=" + ids.join(",")); draw(); fillH2H(); }
 document.getElementById("pick").addEventListener("change", e => { const v = +e.target.value; if (v && !ids.includes(v) && ids.length < 6) ids.push(v); e.target.value = ""; sync(); });

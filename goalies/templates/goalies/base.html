@@ -13,16 +13,16 @@
     {% with u=request.resolver_match.url_name %}
     <a href="{% url 'leaderboard' %}" class="{% if u == 'leaderboard' %}on{% endif %}">Leaderboard</a>
     <a href="{% url 'compare' %}" class="{% if u == 'compare' %}on{% endif %}">Compare</a>
-    <a href="{% url 'simulator' %}" class="{% if u == 'simulator' %}on{% endif %}">Season simulator</a>
-    <a href="{% url 'teams' %}" class="{% if u == 'teams' %}on{% endif %}">Team defence</a>
+    <a href="{% url 'simulator' %}" class="{% if u == 'simulator' %}on{% endif %}">Season Simulator</a>
+    <a href="{% url 'teams' %}" class="{% if u == 'teams' %}on{% endif %}">Team Defence</a>
     <a href="{% url 'model' %}" class="{% if u == 'model' %}on{% endif %}">Methodology</a>
-    <a href="{% url 'guide' %}" class="{% if u == 'guide' %}on{% endif %}">Q&amp;A / glossary</a>
+    <a href="{% url 'guide' %}" class="{% if u == 'guide' %}on{% endif %}">Q&amp;A / Glossary</a>
     {% endwith %}
   </nav>
 </div></header>
 <main>{% block content %}{% endblock %}</main>
 <footer>
-  <p><b>How to read:</b> talent is in save-% points vs a league-average goalie. <b>+1.00</b> = one extra save per 100 shots (≈15 goals over a 1,500-shot season). <a href="{% url 'guide' %}">Full guide →</a></p>
+  <p><b>How to read:</b> talent is in save-% points vs a league-average goalie. <b>+1.00</b> = one extra save per 100 shots (≈15 goals over a 1,500-shot season). <a href="{% url 'guide' %}">Full Guide →</a></p>
   <p>Data: <a href="https://moneypuck.com" rel="noopener">MoneyPuck</a> (expected goals, danger splits, rebounds) ·
     <a href="https://www.hockey-reference.com" rel="noopener">Hockey Reference</a> (traditional stats) · NHL.com (player bios and photos) ·
     PuckPedia (cap hits, collected Dec 6, 2026){% if run %} · model updated {{ run.created|date:"M j, Y" }}, data through {{ run.last_season|season }}{% if in_progress %} (season in progress){% endif %}{% endif %}.</p>

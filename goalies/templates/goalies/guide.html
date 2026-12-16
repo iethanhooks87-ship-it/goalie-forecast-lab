@@ -1,11 +1,11 @@
 {% extends "goalies/base.html" %}{% load gfmt %}
-{% block title %}Q&amp;A and glossary · Goalie Forecast Lab{% endblock %}
+{% block title %}Q&amp;A and Glossary · Goalie Forecast Lab{% endblock %}
 {% block content %}
-<h1>Q&amp;A and glossary</h1>
+<h1>Q&amp;A and Glossary</h1>
 <p class="sub">Everything you need to read this site, in plain language. New here? Start with the first box.</p>
 
 <section class="card">
-  <h2>Start here: how to read the numbers</h2>
+  <h2>Start Here: How to Read the Numbers</h2>
   <div class="kpis">
     <div class="kpi"><b class="pos">+0.50</b><span><b>Plus = better</b> than a league-average goalie. This one stops half an extra shot out of every 100.</span></div>
     <div class="kpi"><b>0.00</b><span><b>Zero = exactly average.</b> Most NHL goalies sit fairly close to here.</span></div>
@@ -16,7 +16,7 @@
 </section>
 
 <section class="card">
-  <h2>Common questions</h2>
+  <h2>Common Questions</h2>
 
   <h3>Why not just rank goalies by save %?</h3>
   <p>Because one season of save % is mostly luck. In the data ({{ ev.first|season }} to {{ ev.last|season }}, goalies facing 1,000+ shots in back-to-back seasons), one season's results barely predicted the next: a correlation of <b>{{ ev.corr|floatformat:2 }}</b>, where 0 means no link and 1 means a perfect one.
@@ -32,7 +32,7 @@
   <h3>Why do almost all forecasts slope down?</h3>
   <p>Two reasons. Goalies peak around 27–28 and decline after their early 30s (<a href="#g-age">age curve</a>), and the further ahead you look, the more a goalie's rating drifts back toward average, since the future is less certain.</p>
 
-  <h3>What does the grey "idle" tag mean?</h3>
+  <h3>What does the grey "Idle" tag mean?</h3>
   <p>He played last season but hasn't played yet this season (injured, in the minors, or not on a team). He still gets a forecast.</p>
 
   <h3>Is this a recommendation to sign or trade someone?</h3>

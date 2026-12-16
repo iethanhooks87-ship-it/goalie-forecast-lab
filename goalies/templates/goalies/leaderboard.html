@@ -1,13 +1,13 @@
 {% extends "goalies/base.html" %}{% load gfmt %}
 {% block title %}Leaderboard · Goalie Forecast Lab{% endblock %}
 {% block content %}
-<h1>Goalie talent leaderboard</h1>
+<h1>Goalie Talent Leaderboard</h1>
 <p class="sub">{{ rows|length }} goalies who played in {{ cur|add:-1|season }} or {{ cur_label }}, ranked by how good the model expects them to be next season ({{ next_label }}).</p>
 
 <div class="card howto">
   <div><b>Numbers</b> are save-% points vs an average goalie. <span class="pos">+</span> is better, <span class="neg">−</span> is worse, 0 is average.</div>
   <div><b>The bar</b> shows the 80% range: the dot is the best guess, the line is how sure the model is. The thin vertical line is average.</div>
-  <div><b>Click</b> a column to sort, a name for the full profile, or tick boxes and press Compare. <a href="{% url 'guide' %}">Q&amp;A / glossary →</a></div>
+  <div><b>Click</b> a column to sort, a name for the full profile, or tick boxes and press Compare. <a href="{% url 'guide' %}">Q&amp;A / Glossary →</a></div>
 </div>
 
 <div class="card">
@@ -15,10 +15,10 @@
     <div><label for="q">Search</label><input id="q" type="text" placeholder="Name or team"></div>
     <div><label for="age">Age</label>
       <select id="age"><option value="">All</option><option value="0-25">25 and under</option><option value="26-30">26–30</option><option value="31-99">31+</option></select></div>
-    <div><label for="minshots">Career shots faced</label>
+    <div><label for="minshots">Career Shots Faced</label>
       <select id="minshots"><option value="0">Any</option><option value="1000" selected>1,000+</option><option value="5000">5,000+</option></select></div>
-    <div><label><input id="contracted" type="checkbox"> Only goalies with contract data</label></div>
-    <div><button class="ghost" id="cmp">Compare checked</button></div>
+    <div><label><input id="contracted" type="checkbox"> Only Goalies With Contract Data</label></div>
+    <div><button class="ghost" id="cmp">Compare Checked</button></div>
   </div>
   <p class="swipe small mut">Swipe the table sideways to see the numbers →</p>
   <div class="scroll" style="margin-top:12px">
@@ -28,13 +28,13 @@
       <th class="l">Goalie</th><th class="l">Team</th><th>Age</th>
       <th title="Model's estimate of true talent right now">Now ({{ cur_label }})<a class="help" href="/guide/#g-talent" onclick="event.stopPropagation()" aria-label="What is this?">?</a></th>
       <th class="sorted" title="Projected talent next season">Next ({{ next_label }})<a class="help" href="/guide/#g-forecast" onclick="event.stopPropagation()" aria-label="What is this?">?</a></th>
-      <th class="l" style="cursor:default">80% range, next season<a class="help" href="/guide/#g-range" onclick="event.stopPropagation()" aria-label="What is this?">?</a></th>
+      <th class="l" style="cursor:default">80% Range, Next Season<a class="help" href="/guide/#g-range" onclick="event.stopPropagation()" aria-label="What is this?">?</a></th>
       <th title="Career goals saved above expected (raw MoneyPuck)">Career GSAx<a class="help" href="/guide/#g-gsax" onclick="event.stopPropagation()" aria-label="What is this?">?</a></th>
       <th title="Career shots on goal faced">Shots</th>
-      <th title="Rebounds allowed vs expected; + = fewer rebounds than expected">Rebound ctrl<a class="help" href="/guide/#g-reb" onclick="event.stopPropagation()" aria-label="What is this?">?</a></th>
-      <th>Cap hit</th>
+      <th title="Rebounds allowed vs expected; + = fewer rebounds than expected">Rebound Ctrl<a class="help" href="/guide/#g-reb" onclick="event.stopPropagation()" aria-label="What is this?">?</a></th>
+      <th>Cap Hit</th>
       <th title="Wins above replacement over remaining contract (model forecast)">Contract WAR<a class="help" href="/guide/#g-war" onclick="event.stopPropagation()" aria-label="What is this?">?</a></th>
-      <th title="Cap dollars above league minimum per win above replacement">$ / win<a class="help" href="/guide/#g-cpw" onclick="event.stopPropagation()" aria-label="What is this?">?</a></th>
+      <th title="Cap dollars above league minimum per win above replacement">$ / Win<a class="help" href="/guide/#g-cpw" onclick="event.stopPropagation()" aria-label="What is this?">?</a></th>
     </tr></thead>
     <tbody></tbody>
   </table>
@@ -65,7 +65,7 @@ function render() {
     const tr = document.createElement("tr");
     const c = v => v === null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "";
     tr.innerHTML = `<td><input type="checkbox" value="${r.id}"></td>
-      <td class="l"><a href="/goalie/${r.id}/">${r.name}</a>${r.active_now ? "" : ' <span class="pill" title="No games yet this season">idle</span>'}</td>
+      <td class="l"><a href="/goalie/${r.id}/">${r.name}</a>${r.active_now ? "" : ' <span class="pill" title="No games yet this season">Idle</span>'}</td>
       <td class="l">${r.team || ""}</td><td>${r.age ?? "—"}</td>
       <td data-v="${r.now}" class="${c(r.now)}">${f(r.now)}</td>
       <td data-v="${r.next}" class="${c(r.next)}"><b>${f(r.next)}</b></td>

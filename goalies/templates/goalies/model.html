@@ -1,12 +1,12 @@
 {% extends "goalies/base.html" %}{% load gfmt %}
-{% block title %}How the model works · Goalie Forecast Lab{% endblock %}
+{% block title %}How the Model Works · Goalie Forecast Lab{% endblock %}
 {% block content %}
-<h1>How the model works</h1>
+<h1>How the Model Works</h1>
 <p class="sub">The front-office question: <b>how good will this goalie be over the next few years, and how sure can we be?</b>
   Single-season save percentage is mostly noise, so the model's job is to separate skill from luck, team, and age.</p>
 
 <section class="card">
-  <h2>The idea in plain language</h2>
+  <h2>The Idea in Plain Language</h2>
   <ol>
     <li><b>Start from shot quality.</b> MoneyPuck tells us how many goals an average goalie would allow on the exact shots a goalie faced (expected goals, split into low, medium and high danger). A goalie who allows fewer than that is doing something right.</li>
     <li><b>Treat goals as random.</b> Even a great goalie has bad stretches. The model counts goals with a <i>Poisson distribution</i>, the standard way to model counts of rare events. If a goalie "should" allow 50 goals, it's normal for him to allow anywhere from about 36 to 64 by pure chance.</li>
@@ -20,11 +20,11 @@
 
 <div class="grid2 even">
 <section class="card">
-  <h2>The age curve</h2>
+  <h2>The Age Curve</h2>
   <svg id="age"></svg>
   <p class="small mut">Talent relative to the same goalie at 28, shared by all goalies. Caution: goalies who decline early leave the league, so the oldest ages are estimated from the survivors.</p>
 </section>
-<details class="card" open><summary><b>Limits (read before using this for a decision)</b></summary><ul>
+<details class="card" open><summary><b>Limits</b> (read before using this for a decision)</summary><ul>
   <li>The model inherits MoneyPuck's expected-goals model: anything xG can't see (pre-shot movement, screens) partly lands in the team effect and partly in goalie talent.</li>
   <li>For a goalie who has only ever played for one team, the split between him and his team leans on the model's assumptions.</li>
   <li>Regular season only. Playoffs, injuries and workload limits aren't modeled; contract value assumes a fixed number of shots per season.</li>
@@ -34,10 +34,10 @@
 </div>
 
 {% if bt %}<section class="card">
-  <h2>Does it actually predict? (backtest)</h2>
+  <h2>Does It Actually Predict? (Backtest)</h2>
   <p>The model was refit using only seasons through <b>{{ bt.train_through|season }}</b>, then asked to forecast {{ bt.test_label }} for every goalie who faced at least {{ bt.min_shots }} shots ({{ bt.n }} goalie-seasons). Compared with simple rules a scout might use:</p>
   <div class="scroll"><table class="t">
-    <thead><tr><th class="l">Method</th><th title="Typical miss, in save-% points, weighted by shots. Lower is better.">Error (RMSE)</th><th title="Correlation with what happened. Higher is better.">Correlation</th><th class="l">How it works</th></tr></thead>
+    <thead><tr><th class="l">Method</th><th title="Typical miss, in save-% points, weighted by shots. Lower is better.">Error (RMSE)</th><th title="Correlation with what happened. Higher is better.">Correlation</th><th class="l">How It Works</th></tr></thead>
     {% for m in bt.methods %}<tr><td class="l">{% if forloop.first %}<b>{{ m.name }}</b>{% else %}{{ m.name }}{% endif %}</td><td>{{ m.rmse|floatformat:3 }}</td><td>{{ m.corr|floatformat:2 }}</td><td class="l small mut">{{ m.desc }}</td></tr>{% endfor %}
   </table></div>
   <p class="small">Calibration: <b>{{ bt.coverage80|pct }}</b> of actual seasons landed inside the model's 80% predictive range (ideal: 80%).</p>
@@ -45,8 +45,8 @@
   <p class="small mut">Each dot is a goalie-season: forecast (x) vs what happened (y). The scatter is wide because a single season is noisy. That's exactly why a model that knows its own uncertainty matters.</p>
 </section>{% endif %}
 
-<details class="card"><summary><b>Technical details</b> (the equation, fitted values and sampler checks)</summary>
-  <h3>The equation, translated</h3>
+<details class="card"><summary><b>Technical Details</b> (the equation, fitted values and sampler checks)</summary>
+  <h3>The Equation, Translated</h3>
   <p><code>goals<sub>goalie, season, danger</sub> ~ Poisson( xG × e<sup>league</sup> × e<sup>−team</sup> × e<sup>−talent</sup> × e<sup>−tilt</sup> )</code></p>
   <ul class="small">
     <li><b>~ Poisson(…)</b>: "goals are random counts that average out to …".</li>
@@ -56,9 +56,9 @@
     <li><b>talent</b> = baseline(goalie) + age curve(age) + drift(goalie, season).</li>
     <li><b>tilt</b>: whether a goalie is relatively better on high- or low-danger shots (strongly shrunk to zero).</li>
   </ul>
-  <h3>What the model learned</h3>
+  <h3>What the Model Learned</h3>
   <div class="scroll"><table class="t">
-    <thead><tr><th class="l">Piece</th><th>Estimate</th><th>Range</th><th class="l">What it means</th></tr></thead>
+    <thead><tr><th class="l">Piece</th><th>Estimate</th><th>Range</th><th class="l">What It Means</th></tr></thead>
     {% with x=p.sigma_base %}<tr><td class="l">Spread of goalie baselines</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">How different goalies' long-run talent really is (log scale)</td></tr>{% endwith %}
     {% with x=p.rho %}<tr><td class="l">ρ, talent persistence</td><td>{{ x.mean|floatformat:2 }}</td><td class="mut">{{ x.lo|floatformat:2 }}–{{ x.hi|floatformat:2 }}</td><td class="l small">Share of last year's drift that carries into this year</td></tr>{% endwith %}
     {% with x=p.sigma_drift %}<tr><td class="l">Year-to-year drift</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">How much true talent moves in one year</td></tr>{% endwith %}
@@ -69,7 +69,7 @@
     {% with x=p.sigma_reb %}<tr><td class="l">Rebound-control spread</td><td>{{ x.mean|floatformat:3 }}</td><td class="mut">{{ x.lo|floatformat:3 }}–{{ x.hi|floatformat:3 }}</td><td class="l small">How much goalies differ at limiting rebounds</td></tr>{% endwith %}
   </table></div>
   <p class="small mut">Ranges are 89% credible intervals (the model is 89% sure the value is inside). Replacement level (the goalies outside each team's top two): <b>{{ repl|signed }}</b> save-% points.</p>
-  <h3>Did the sampler work?</h3>
+  <h3>Did the Sampler Work?</h3>
   <table class="t">
     <tr><td class="l">Largest R-hat (should be &lt; 1.01)</td><td class="{% if diag.max_rhat < 1.01 %}pos{% else %}neg{% endif %}">{{ diag.max_rhat|floatformat:3 }}</td></tr>
     <tr><td class="l">Smallest effective sample size (want &gt; 400)</td><td class="{% if diag.min_ess_bulk > 400 %}pos{% else %}neg{% endif %}">{{ diag.min_ess_bulk|floatformat:0 }}</td></tr>
@@ -86,7 +86,7 @@
 <script>
 const A = JSON.parse(document.getElementById("agec").textContent);
 GC.bandChart(document.getElementById("age"), [{band: A.map(a => [a[0], a[2], a[3]]), line: A.map(a => [a[0], a[1]])}],
-  {W: 540, H: 300, ystep: 0.5, ylabel: "save-% points vs. age 28", hover: x => { const a = A.find(r => r[0] === x); return a ? `<b>Age ${x}</b><br>${GC.fmt(a[1])} (80%: ${GC.fmt(a[2])} to ${GC.fmt(a[3])})` : null; }});
+  {W: 540, H: 300, ystep: 0.5, ylabel: "Save-% points vs. age 28", hover: x => { const a = A.find(r => r[0] === x); return a ? `<b>Age ${x}</b><br>${GC.fmt(a[1])} (80%: ${GC.fmt(a[2])} to ${GC.fmt(a[3])})` : null; }});
 const B = JSON.parse(document.getElementById("btd").textContent);
 if (B && B.scatter) {
   const mx = Math.max(...B.scatter.map(p => p[2]));
@@ -95,7 +95,7 @@ if (B && B.scatter) {
   GC.bandChart(document.getElementById("bt"), [
     {line: [[lo, lo], [hi, hi]], width: 1, color: getComputedStyle(document.documentElement).getPropertyValue("--mut")},
     {dots: s.map(p => [p[0], p[1], 2 + 4 * Math.sqrt(p[2] / mx), `<b>${p[3]}</b> ${p[4]}<br>forecast ${GC.fmt(p[0])}, actual ${GC.fmt(p[1])}<br>${p[2]} shots`])}
-  ], {H: 360, ylabel: "actual save-% points vs league", xlabel: "forecast save-% points", xstep: (hi - lo) > 1.2 ? 0.5 : 0.25, xfmt: x => GC.fmt(x), zero: true});
+  ], {H: 360, ylabel: "Actual save-% points vs league", xlabel: "Forecast save-% points", xstep: (hi - lo) > 1.2 ? 0.5 : 0.25, xfmt: x => GC.fmt(x), zero: true});
 }
 </script>
 {% endblock %}

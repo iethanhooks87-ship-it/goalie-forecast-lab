@@ -6,9 +6,9 @@
   <div>
     <h1>{{ g.name }}</h1>
     <p class="sub" style="margin:0">
-      {{ g.current_team|default:summary.last_team }}{% if age %} · age {{ age }} this season{% endif %}
-      {% if g.height_in %} · {{ g.height_in }}″{% endif %}{% if g.catches %} · catches {{ g.catches }}{% endif %}
-      · {% if g.draft_overall %}drafted #{{ g.draft_overall }} ({{ g.draft_year }}){% else %}undrafted{% endif %}
+      {{ g.current_team|default:summary.last_team }}{% if age %} · Age {{ age }}{% endif %}
+      {% if g.height_in %} · {{ g.height_in|height }}{% endif %}{% if g.catches %} · Catches {{ g.catches }}{% endif %}
+      · {% if g.draft_overall %}Drafted #{{ g.draft_overall }} ({{ g.draft_year }}){% else %}Undrafted{% endif %}
       {% if contract %} · {{ contract.cap_hit_m|money }} through {{ contract.end_season|season }}{% if contract.next_deal %} · {{ contract.next_deal }}{% endif %}{% endif %}
     </p>
   </div>
@@ -28,22 +28,22 @@
 </div>
 
 <section class="card">
-  <h2>Talent over time and forecast</h2>
+  <h2>Talent Over Time and Forecast</h2>
   <p class="small mut" style="margin-top:0">Dots = what actually happened each season. Blue line = what the model thinks his real skill was. Red dashed line = forecast. Above 0 = better than a league-average goalie.<a class="help" href="/guide/#g-pts" aria-label="What is this?">?</a></p>
   <svg id="ch"></svg>
-  <div class="legend"><span>● actual season vs league average (bigger dot = more shots; luck included)</span>
-    <span style="color:var(--blue)">━ estimated true talent</span><span style="color:var(--red)">┅ forecast</span>
-    <span>shaded = 80% range (lighter = 95%)</span></div>
+  <div class="legend"><span>● Actual season vs league average (bigger dot = more shots; luck included)</span>
+    <span style="color:var(--blue)">━ Estimated true talent</span><span style="color:var(--red)">┅ Forecast</span>
+    <span>Shaded = 80% range (lighter = 95%)</span></div>
 </section>
 
 <div class="grid2">
 <section class="card">
-  <h2>Season outlook</h2>
+  <h2>Season Outlook</h2>
   <p class="small mut" style="margin-top:0">Plays out the season thousands of times on a computer, adding normal luck. Each bar = how many of those pretend seasons ended at that number of goals saved. Green = better than average, red = worse.</p>
   <div class="controls">
     <div><label for="os">Season</label><select id="os">{% for f in forecasts %}<option value="{{ f.season }}">{{ f.season|season }}</option>{% endfor %}</select></div>
-    <div><label for="sh">Shots faced: <span id="shv">1500</span></label><input id="sh" type="range" min="200" max="2200" step="50" value="{{ contract.role_shots|default:1500 }}"></div>
-    <div><label for="tm">Team in front of him</label><select id="tm"><option value="0">League-average team</option>
+    <div><label for="sh">Shots Faced: <span id="shv">1500</span></label><input id="sh" type="range" min="200" max="2200" step="50" value="{{ contract.role_shots|default:1500 }}"></div>
+    <div><label for="tm">Team in Front of Him</label><select id="tm"><option value="0">League-Average Team</option>
       {% for t in teams %}<option value="{{ t.mean|floatformat:3 }}">{{ t.team }} ({{ t.mean|signed }})</option>{% endfor %}</select></div>
   </div>
   <div id="out" class="kpis" style="margin-top:12px"></div>
@@ -51,7 +51,7 @@
 </section>
 
 <section class="card">
-  <h2>Skill profile</h2>
+  <h2>Skill Profile</h2>
   {% if summary %}
   <table class="t">
     <tr><td class="l">Rebound control (rebounds vs expected)<a class="help" href="/guide/#g-reb" aria-label="What is this?">?</a></td><td class="{{ summary.rebound_effect|tone }}">{{ summary.rebound_effect|signed:1 }}%</td>
@@ -63,31 +63,31 @@
   </table>
   {% endif %}
   {% if summary.war.per_season %}
-  <h3>Contract value by season</h3>
-  <table class="t"><thead><tr><th class="l">Season</th><th>Cap hit</th><th>Wins above repl.<a class="help" href="/guide/#g-war" aria-label="What is this?">?</a></th><th>80% range</th></tr></thead>
+  <h3>Contract Value by Season</h3>
+  <table class="t"><thead><tr><th class="l">Season</th><th>Cap Hit</th><th>Wins Above Repl.<a class="help" href="/guide/#g-war" aria-label="What is this?">?</a></th><th>80% Range</th></tr></thead>
   {% for p in summary.war.per_season %}<tr><td class="l">{{ p.season|season }}</td><td>{{ p.cap|money }}</td>
     <td class="{{ p.wins|tone }}">{{ p.wins|floatformat:1 }}</td><td class="mut">{{ p.lo|floatformat:1 }} to {{ p.hi|floatformat:1 }}</td></tr>{% endfor %}
   </table>
   <p class="small mut">Assumes {{ contract.role_shots }} shots a season. Counts the full current season. Cap hits from PuckPedia (as of Dec 6, 2026).</p>
   {% endif %}
-  {% if similar %}<h3>Similar goalies right now (talent & age)</h3>
+  {% if similar %}<h3>Similar Goalies Right Now (Talent & Age)</h3>
   <p>{% for s in similar %}<a href="{% url 'goalie' s.goalie_id %}">{{ s.goalie.name }}</a> <span class="mut small">({{ s.now_mean|signed }})</span>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
-  <p><a href="{% url 'compare' %}?ids={{ g.nhl_id }}{% for s in similar|slice:':3' %},{{ s.goalie_id }}{% endfor %}">Compare with these →</a></p>{% endif %}
+  <p><a href="{% url 'compare' %}?ids={{ g.nhl_id }}{% for s in similar|slice:':3' %},{{ s.goalie_id }}{% endfor %}">Compare With These →</a></p>{% endif %}
 </section>
 </div>
 
 <section class="card">
-  <h2>Season by season</h2>
+  <h2>Season by Season</h2>
   <p class="swipe small mut">Swipe the table sideways to see the numbers →</p>
   <div class="scroll"><table class="t">
     <thead><tr><th class="l">Season</th><th class="l">Team</th><th>GP</th><th>GS</th><th>W-L-OT</th><th>SV%</th><th>GAA</th><th>QS%</th><th>SO</th>
       <th title="Hockey Reference goals saved above average">GSAA</th>
       <th title="Shots on goal faced">Shots</th><th title="MoneyPuck expected goals against">xGA</th><th>GA</th>
       <th title="Goals saved above expected (MoneyPuck)">GSAx</th><th title="5-on-5 GSAx">5v5</th><th title="Penalty kill GSAx">PK</th>
-      <th title="Actual save-% points vs league average">Actual pts</th><th title="Model talent estimate">Model talent</th>
+      <th title="Actual save-% points vs league average">Actual Pts</th><th title="Model talent estimate">Model Talent</th>
       {% if has_eh %}<th title="Evolving Hockey (imported)">EH GAR</th>{% endif %}</tr></thead>
     <tbody>{% for r in table reversed %}<tr>
-      <td class="l">{{ r.season }}{% if r.s.in_progress %} <span class="pill">in progress</span>{% endif %}</td><td class="l">{{ r.s.team }}</td>
+      <td class="l">{{ r.season }}{% if r.s.in_progress %} <span class="pill">In progress</span>{% endif %}</td><td class="l">{{ r.s.team }}</td>
       <td>{{ r.s.games_played }}</td><td>{{ r.hr.gs|default:"—" }}</td>
       <td>{% if r.hr %}{{ r.hr.wins }}-{{ r.hr.losses }}-{{ r.hr.otl|default:0 }}{% else %}—{% endif %}</td>
       <td>{{ r.s.sv_pct|svpct }}</td><td>{{ r.hr.gaa|floatformat:2|default:"—" }}</td><td>{{ r.hr.qs_pct|svpct }}</td><td>{{ r.hr.shutouts|default:"—" }}</td>
@@ -118,7 +118,7 @@ GC.bandChart(document.getElementById("ch"), [
      `<b>${lab(p[0])}</b><br>actual ${p[6] === null ? "—" : f(p[6])} on ${p[7]} shots<br>talent ${f(p[1])}`])},
   {color: red, band: join.map(p => [p[0], p[4], p[5]]), bandOpacity: .06},
   {color: red, band: join.map(p => [p[0], p[2], p[3]]), line: join.map(p => [p[0], p[1]]), dash: true},
-], {ylabel: "save-% points vs league-average goalie", xfmt: x => "'" + String(x).slice(2), hover: x => {
+], {ylabel: "Save-% points vs league-average goalie", xfmt: x => "'" + String(x).slice(2), hover: x => {
   const p = C.past.find(r => r[0] === x) || C.fc.find(r => r[0] === x);
   if (!p) return null;
   const isF = !C.past.find(r => r[0] === x);
@@ -134,11 +134,11 @@ async function outlook() {
   const d = await r.json();
   const k = (b, s) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`;
   document.getElementById("out").innerHTML =
-    k(f(d.gsax.mean, 1), `goals saved vs average goalie (80%: ${f(d.gsax.lo, 1)} to ${f(d.gsax.hi, 1)})`) +
-    k(d.sv_pct.mean.toFixed(3).replace(/^0/, ""), `save % (80%: ${d.sv_pct.lo.toFixed(3).replace(/^0/, "")}–${d.sv_pct.hi.toFixed(3).replace(/^0/, "")}); league avg ${d.league_sv_pct.toFixed(3).replace(/^0/, "")}`) +
-    k(Math.round(100 * d.p_above_avg) + "%", "chance he beats an average goalie") +
-    k(Math.round(100 * d.p_plus10) + "% / " + Math.round(100 * d.p_minus10) + "%", "chance of +10 goals / −10 goals or worse");
-  GC.histogram(document.getElementById("hist"), d.hist.edges, d.hist.counts, {W: 460, H: 220, xlabel: "goals saved vs average goalie (simulated seasons)",
+    k(f(d.gsax.mean, 1), `Goals saved vs average goalie (80%: ${f(d.gsax.lo, 1)} to ${f(d.gsax.hi, 1)})`) +
+    k(d.sv_pct.mean.toFixed(3).replace(/^0/, ""), `Save % (80%: ${d.sv_pct.lo.toFixed(3).replace(/^0/, "")}–${d.sv_pct.hi.toFixed(3).replace(/^0/, "")}); league avg ${d.league_sv_pct.toFixed(3).replace(/^0/, "")}`) +
+    k(Math.round(100 * d.p_above_avg) + "%", "Chance he beats an average goalie") +
+    k(Math.round(100 * d.p_plus10) + "% / " + Math.round(100 * d.p_minus10) + "%", "Chance of +10 goals / −10 goals or worse");
+  GC.histogram(document.getElementById("hist"), d.hist.edges, d.hist.counts, {W: 460, H: 220, xlabel: "Goals saved vs average goalie (simulated seasons)",
     colorBy: m => m >= 0 ? getComputedStyle(document.documentElement).getPropertyValue("--green").trim() : red});
 }
 [os, sh, tm].forEach(e => e.addEventListener("input", outlook));

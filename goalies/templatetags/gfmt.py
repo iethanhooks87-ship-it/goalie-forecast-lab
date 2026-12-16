@@ -40,3 +40,13 @@ def tone(v):
     if v is None:
         return ""
     return "pos" if float(v) > 0 else "neg" if float(v) < 0 else ""
+
+
+@register.filter
+def height(inches):
+    """73 -> 6′1″"""
+    try:
+        i = int(inches)
+    except (TypeError, ValueError):
+        return ""
+    return f"{i // 12}′{i % 12}″"
