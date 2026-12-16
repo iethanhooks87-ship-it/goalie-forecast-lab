@@ -1,6 +1,6 @@
 # Goalie Forecast Lab
 
-A Django platform that forecasts NHL goalie performance
+A Django platform that forecasts NHL goalie performance,
 It answers the front-office question: *how good will this goalie be over the next few years, how sure
 are we, and what is his contract worth?*
 
