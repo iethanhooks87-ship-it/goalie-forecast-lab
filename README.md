@@ -4,8 +4,25 @@ A Django platform that forecasts NHL goalie performance with a **Bayesian hierar
 It answers the front-office question: *how good will this goalie be over the next few years, how sure
 are we, and what is his contract worth?*
 
-It grew out of the "Goalie Talent Explorer" prototype and keeps that prototype's idea (talent in
-save-% points, history + forecast bands, contract wins above replacement) as a full web app.
+![Leaderboard](docs/screenshots/leaderboard.png)
+
+**Key results** (out-of-sample backtest: trained through 2023-24, forecast 2024-25 and 2025-26, 135 goalie-seasons):
+
+| Method | Typical miss (RMSE, save-% points) | Correlation with what happened |
+|---|---|---|
+| **This model** | **1.107** | **0.23** |
+| Marcel-style weighted average | 1.152 | 0.17 |
+| Everyone is average | 1.135 | 0.00 |
+| Career average | 1.428 | 0.18 |
+| Last season repeats | 1.757 | 0.02 |
+
+82% of real seasons landed inside the model's 80% range, so its uncertainty is honest.
+
+| Goalie profile | Season simulator |
+|---|---|
+| ![Goalie profile](docs/screenshots/goalie.png) | ![Season simulator](docs/screenshots/simulator.png) |
+
+**Built with:** Python, pandas, PyMC (Bayesian MCMC), ArviZ, Django, SQLite, vanilla JavaScript charts.
 
 ## What's inside
 
@@ -17,6 +34,7 @@ save-% points, history + forecast bands, contract wins above replacement) as a f
 | **Season simulator** | 4,000 simulated seasons for any goalie, workload and team defence. |
 | **Team defence** | Each team-season's effect on its goalies beyond expected goals. |
 | **Methodology** | Plain-language explanation, age curve, limits, out-of-sample backtest vs simple baselines; equation, learned parameters and sampler checks in a collapsed "Technical details" box. |
+| **About** | Who built it, the question it answers, and how it's built. Name and links come from `SITE_AUTHOR` in `goalieproj/settings.py`. |
 | **Q&A / glossary** | How to read the numbers, common questions (answered with live figures from the data) and a glossary. The "?" links across the site jump here. |
 
 JSON endpoints: `/api/goalie/<id>/`, `/api/outlook/?g=&season=&shots=&team_pts=`, `/api/h2h/?a=&b=&season=&shots=`.

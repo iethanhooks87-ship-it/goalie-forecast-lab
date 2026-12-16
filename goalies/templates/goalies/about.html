@@ -1,0 +1,45 @@
+{% extends "goalies/base.html" %}{% load gfmt %}
+{% block title %}About · Goalie Forecast Lab{% endblock %}
+{% block content %}
+<h1>About This Project</h1>
+<p class="sub">{% if author.name %}Built by {{ author.name }}. {% endif %}An independent portfolio project in hockey analytics.</p>
+
+<section class="card">
+  <h2>The Question</h2>
+  <p>Goalies are the hardest position to evaluate. One great season can earn a big contract, but save percentage swings a lot from year to year, even for the same goalie.
+    A front office deciding whether to sign, extend or trade for a goalie needs to know <b>how good he really is, how good he'll be over the length of a deal, and how sure we can be</b>.
+    This site is my attempt to answer that with data.</p>
+</section>
+
+<div class="grid2 even">
+<section class="card">
+  <h2>What It Does</h2>
+  <ul>
+    <li>Separates each goalie's skill from luck, shot quality, his team's defence and age.</li>
+    <li>Forecasts every goalie's next five seasons, with an honest range for each.</li>
+    <li>Turns forecasts into wins above replacement and cost per win for current contracts.</li>
+    <li>Lets you compare goalies, and simulate a season for any goalie behind any team.</li>
+  </ul>
+  <p class="small mut">Built on {{ n_seasons }} goalie-seasons from {{ n_goalies }} goalies, {{ first_season|season }} to today.</p>
+</section>
+<section class="card">
+  <h2>How It's Built</h2>
+  <ul>
+    <li><b>Data:</b> MoneyPuck (expected goals, danger levels, rebounds), Hockey Reference (traditional stats) and NHL.com (bios), joined into one database with Python and pandas.</li>
+    <li><b>Model:</b> a Bayesian hierarchical model in PyMC. It pulls goalies with little data toward the league average and lets veterans stand on their own record. <a href="{% url 'model' %}">Methodology →</a></li>
+    <li><b>Testing:</b> the model was retrained without its last seasons and asked to forecast them.{% if bt %} Its typical miss was {{ bt.methods.0.rmse|floatformat:2 }} save-% points, better than every simpler method it was compared with.{% endif %}</li>
+    <li><b>Website:</b> Django, with hand-built charts in JavaScript.</li>
+  </ul>
+</section>
+</div>
+
+<section class="card">
+  <h2>Contact</h2>
+  {% if author.linkedin or author.github or author.email %}
+  <p>{% if author.linkedin %}<a href="{{ author.linkedin }}" rel="noopener">LinkedIn</a>{% endif %}
+    {% if author.github %}{% if author.linkedin %} · {% endif %}<a href="{{ author.github }}" rel="noopener">Code on GitHub</a>{% endif %}
+    {% if author.email %}{% if author.linkedin or author.github %} · {% endif %}<a href="mailto:{{ author.email }}">{{ author.email }}</a>{% endif %}</p>
+  {% else %}<p class="mut">Contact links coming soon.</p>{% endif %}
+  <p class="small mut">Data credits are in the footer. This project is not affiliated with or endorsed by the NHL, its teams, or the data providers.</p>
+</section>
+{% endblock %}

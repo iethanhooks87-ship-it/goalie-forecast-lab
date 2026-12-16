@@ -160,3 +160,11 @@ if os.environ.get("DJANGO_HTTPS") == "1":   # set when the site is served over H
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 3600
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# About page: fill these in. Blank links are hidden.
+SITE_AUTHOR = {
+    "name": "",          # e.g. "Jane Smith"
+    "linkedin": "",      # full URL
+    "github": "",        # full URL to the repo or your profile
+    "email": "",         # optional; leave blank to hide
+}

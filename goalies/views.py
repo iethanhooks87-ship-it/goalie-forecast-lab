@@ -23,7 +23,7 @@ def season_label(s):
 def _base_ctx(run):
     cur = run.league["current_season"]
     return {"run": run, "cur": cur, "cur_label": season_label(cur), "next_label": season_label(cur + 1),
-            "in_progress": run.league.get("in_progress")}
+            "in_progress": run.league.get("in_progress"), "site_author": settings.SITE_AUTHOR}
 
 
 def leaderboard(request):
@@ -164,6 +164,15 @@ def guide(request):
     return render(request, "goalies/guide.html", {**_base_ctx(run), "ev": _evidence(run),
                                                    "bt": bt.backtest if bt else None,
                                                    "repl": run.league.get("replacement_pts")})
+
+
+def about(request):
+    run = _run()
+    bt = ModelRun.objects.filter(label="backtest", is_current=True).first()
+    return render(request, "goalies/about.html", {**_base_ctx(run), "author": settings.SITE_AUTHOR,
+                                                  "bt": bt.backtest if bt else None, "first_season": run.league.get("first_season", settings.GOALIE_MODEL["first_season"]),
+                                                  "n_goalies": GoalieSeason.objects.values("goalie").distinct().count(),
+                                                  "n_seasons": f"{GoalieSeason.objects.count():,}"})
 
 
 def model_page(request):
