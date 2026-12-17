@@ -1,0 +1,6 @@
+# Just what the WEBSITE needs (for hosting, e.g. PythonAnywhere).
+# The model itself (fetch_data, fit_model, backtest) needs the full requirements.txt,
+# and runs on your own computer.
+Django~=6.1.4
+numpy~=2.5.3
+whitenoise~=6.12.0

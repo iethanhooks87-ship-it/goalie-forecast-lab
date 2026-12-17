@@ -33,6 +33,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .units import to_points  # noqa: F401  (kept importable from here)
+
 DANGERS = ("low", "med", "high")
 AGE_CENTER = 28.0
 
@@ -287,15 +289,6 @@ def league_reference(D: Design, talent_obs):
         idx = np.where(D.obs_s == si)[0]
         ref[:, si] = (talent_obs[:, idx] * w[idx]).sum(1) / w[idx].sum()
     return ref
-
-
-def to_points(theta_rel, r):
-    """log-scale talent relative to league -> save-% points above league average.
-
-    r = goals a league-average goalie allows per shot on goal (1 - league save %).
-    He allows r per shot; a goalie better by theta_rel allows r * e^-theta_rel; the gap per 100 shots
-    is the save-% points."""
-    return 100.0 * r * (1.0 - np.exp(-theta_rel))
 
 
 def project(idata, D: Design, goalie_ages, target_seasons, rng, max_draws=1000):

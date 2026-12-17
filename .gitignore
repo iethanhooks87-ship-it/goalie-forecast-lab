@@ -7,3 +7,4 @@ data/*.log
 data/evolving_hockey/*.csv
 .env
 staticfiles/
+goalie_site_upload.zip

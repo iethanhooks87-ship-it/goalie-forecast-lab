@@ -3,7 +3,7 @@ import numpy as np
 
 from goalies.models import ForecastDraws, ModelRun, TeamSeasonEffect
 
-from .bayes import to_points
+from .units import to_points
 
 
 def _draws(run, gid, season):

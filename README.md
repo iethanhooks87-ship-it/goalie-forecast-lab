@@ -87,6 +87,12 @@ DJANGO_DEBUG=1 python manage.py runserver   # local: debug mode, /admin/ and imp
 Without `DJANGO_DEBUG=1` the site runs in public mode (debug off, no `/admin/`, Evolving Hockey column hidden).
 On Windows PowerShell use `$env:DJANGO_DEBUG="1"` before `py manage.py runserver`.
 
+### Hosting it
+
+Step-by-step guide for the free PythonAnywhere plan: **[DEPLOY_PYTHONANYWHERE.md](DEPLOY_PYTHONANYWHERE.md)**.
+The website only needs `requirements-web.txt` (Django, numpy, WhiteNoise, about 110 MB); the model runs on your
+own computer and you upload the updated database.
+
 ### Public deploy settings
 
 | Variable | Purpose |
@@ -110,6 +116,8 @@ goalies/sources/load.py       raw files -> database, name/team matching
 goalies/modeling/bayes.py     the PyMC model, diagnostics, forecasting
 goalies/modeling/pipeline.py  fit -> estimates, forecasts, team effects, contract value
 goalies/modeling/simulate.py  season outlook + head-to-head on stored posterior draws
+goalies/modeling/units.py     save-% points conversion (shared, numpy only)
+deploy/                       PythonAnywhere WSGI file + upload-zip builder
 goalies/management/commands/  fetch_data, load_contracts, fit_model, backtest, import_evolving_hockey
 goalies/templates, static/    pages + a tiny dependency-free SVG chart library
 ```
