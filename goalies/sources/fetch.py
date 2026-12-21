@@ -77,11 +77,14 @@ def fetch_hockeyref(first, last, refresh_from=None, log=print):
 def fetch_nhl_bios(player_ids, log=print):
     out = RAW / "nhlapi"
     out.mkdir(parents=True, exist_ok=True)
+    todo = [pid for pid in player_ids if not (out / f"{pid}.json").exists()]
+    if todo:
+        log(f"  downloading {len(todo)} goalie bios from the NHL (first time only, a few minutes) ...")
     n = 0
-    for pid in player_ids:
+    for k, pid in enumerate(todo, 1):
         f = out / f"{pid}.json"
-        if f.exists():
-            continue
+        if k % 25 == 0:
+            log(f"    {k} of {len(todo)}")
         r = _get(NHL_URL.format(pid=pid))
         if r is None:
             continue
