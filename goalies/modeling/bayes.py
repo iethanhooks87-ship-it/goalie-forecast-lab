@@ -228,6 +228,7 @@ def fit(D: Design, draws=1000, tune=1000, chains=4, seed=7, save_as="last_fit.nc
         return m, idata
     try:
         from django.conf import settings
+        (settings.DATA_DIR / "model").mkdir(parents=True, exist_ok=True)
         idata.to_netcdf(str(settings.DATA_DIR / "model" / save_as), engine="h5netcdf")
     except Exception as e:  # saving is a convenience for offline diagnostics only
         print(f"  (could not save posterior to disk: {e})")
